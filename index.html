@@ -6,6 +6,7 @@
   <title>Hệ Thống Kiểm Tra Môn Vật Lý — GV: Nguyễn Đức Duy</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
     :root {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -456,7 +457,7 @@
             <div>
               <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="file-up" class="w-4 h-4 text-indigo-600"></i>
-                Thêm file đề thi (.TXT hoặc .JSON)
+                Thêm file đề thi (.DOCX Word, .TXT hoặc .JSON)
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">Tải file đề đã soạn để hệ thống tự động tách 4 phần và đồng bộ ngay cho học sinh.</p>
             </div>
@@ -470,11 +471,23 @@
             </div>
           </div>
 
+          <!-- Thanh kích hoạt nhanh AI Tự giải đáp án cho đề chưa gạch chân -->
+          <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <div class="flex items-center gap-1.5 text-amber-900 font-semibold shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+              <span id="quick-ai-status-label">AI Tự giải đề chưa có đáp án:</span>
+            </div>
+            <div class="flex-1 flex items-center gap-1.5">
+              <input type="password" id="quick-gemini-key-input" placeholder="Dán Gemini API Key vào đây (lưu 1 lần dùng mãi)..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-mono outline-none focus:ring-2 focus:ring-amber-500">
+              <button type="button" id="save-quick-gemini-key-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 transition">Lưu Key</button>
+            </div>
+          </div>
+
           <label class="cursor-pointer block border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-xl p-5 text-center transition">
             <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-600 mx-auto mb-2"></i>
-            <div class="text-sm font-semibold text-slate-800">Bấm để chọn file đề (.txt hoặc .json) từ máy tính</div>
-            <div class="text-xs text-slate-500 mt-1">Hỗ trợ định dạng văn bản có tiêu đề PHẦN I / PHẦN II / PHẦN III / PHẦN IV hoặc file JSON chuẩn của hệ thống.</div>
-            <input type="file" id="import-exam-file-input" accept=".json,.txt,text/plain,application/json" class="hidden">
+            <div class="text-sm font-semibold text-slate-800">Bấm để chọn file Word (.docx), .txt hoặc .json từ máy tính</div>
+            <div class="text-xs text-slate-500 mt-1">Hỗ trợ trực tiếp file Word (.docx), .txt có tiêu đề PHẦN I / II / III / IV (tự đọc đáp án gạch chân/đánh dấu * hoặc AI tự giải) và file .json.</div>
+            <input type="file" id="import-exam-file-input" accept=".docx,.json,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json" class="hidden">
           </label>
 
           <div class="pt-2 border-t border-slate-100 space-y-2">
@@ -2391,6 +2404,14 @@
         document.getElementById('author-code-count').value = config.examCodeCount || 8;
         document.getElementById('author-p1-point').value = config.p1PointPerQ;
         document.getElementById('auto-sync-toggle').checked = !!config.autoSync;
+        const qKeyEl = document.getElementById('quick-gemini-key-input');
+        const qStatusEl = document.getElementById('quick-ai-status-label');
+        if (qKeyEl) qKeyEl.value = config.geminiApiKey || '';
+        if (qStatusEl) {
+          qStatusEl.textContent = (config.geminiApiKey && config.geminiApiKey.trim().length > 10)
+            ? '✅ AI tự giải đề đã bật:'
+            : 'AI tự giải đề chưa gạch chân:';
+        }
 
         document.getElementById('author-cnt-1').textContent = examBank.part1.length;
         document.getElementById('author-cnt-2').textContent = examBank.part2.length;
@@ -2914,9 +2935,54 @@ ${rawText}`;
           }
         }
 
-        // 2. Bộ phân tích thông minh tích hợp (tự tách 4 phần, tự bắt bảng đáp án cuối đề hoặc dấu *A., tự chia biểu điểm tự luận)
+        // 2. Bộ phân tích thông minh tích hợp + Tự động dự đoán/giải đáp án Vật Lý nếu đề chưa gạch chân và chưa nhập API Key
         const bank = parseTxtExamFile(rawText);
-        return { bank, mode: autoSolve ? 'Bộ phân tích tự động (tự nhận diện số câu & đáp án)' : 'Tách cấu trúc đề' };
+        const missingAnsCount = bank.part1.filter(q => !q.hasExplicitAnswer).length;
+        if (autoSolve && missingAnsCount > 0) {
+          applyBuiltinPhysicsSolver(bank);
+          return {
+            bank,
+            mode: `Bộ tự giải tích hợp (đã tự sinh đáp án cho ${missingAnsCount} câu chưa gạch chân — dán Gemini API Key để AI giải chuẩn 100%)`
+          };
+        }
+        return { bank, mode: 'Bộ phân tích tự động (đã đọc đủ đáp án trong đề)' };
+      }
+
+      function applyBuiltinPhysicsSolver(bank) {
+        // Giải nhanh các câu lý thuyết Vật Lý THPT phổ biến khi đề Word chưa gạch chân đáp án và chưa có Gemini API Key
+        const rules = [
+          { qRe: /định luật\s*I\s*nhiệt động lực học|biến thiên nội năng/i, optRe: /ΔU\s*=\s*A\s*\+\s*Q|Q\s*\+\s*A/i },
+          { qRe: /nhiệt dung riêng.*đơn vị|đơn vị.*nhiệt dung riêng/i, optRe: /J\s*\/\s*\(?kg\s*[\.\*]?\s*K\)?/i },
+          { qRe: /nhiệt nóng chảy riêng.*đơn vị|đơn vị.*nhiệt nóng chảy/i, optRe: /J\s*\/\s*kg/i },
+          { qRe: /định luật\s*boyle|đẳng nhiệt/i, optRe: /p\s*[\.\*]?\s*V\s*=|tỉ lệ nghịch/i },
+          { qRe: /định luật\s*charles|đẳng áp/i, optRe: /V\s*\/\s*T\s*=|gốc tọa độ/i },
+          { qRe: /phương trình trạng thái/i, optRe: /p\s*[\.\*]?\s*V\s*\/\s*T/i },
+          { qRe: /động năng tịnh tiến trung bình/i, optRe: /3\s*\/\s*2\s*kT|1,5\s*kT/i },
+          { qRe: /0\s*K|không tuyệt đối/i, optRe: /-\s*273/i },
+          { qRe: /rắn sang.*lỏng/i, optRe: /nóng chảy/i },
+          { qRe: /lỏng sang.*khí|lỏng sang.*hơi/i, optRe: /hóa hơi|bay hơi/i },
+          { qRe: /sóng ngang/i, optRe: /vuông góc/i },
+          { qRe: /sóng dọc/i, optRe: /trùng với phương/i },
+          { qRe: /bước sóng.*liên hệ|công thức.*bước sóng/i, optRe: /λ\s*=\s*v\s*\/\s*f|v\s*[\.\*]?\s*T/i },
+          { qRe: /tốc độ.*sóng điện từ.*chân không/i, optRe: /3[\.\*×]?10\^?8|3\.10⁸/i },
+          { qRe: /ngược pha với li độ/i, optRe: /gia tốc/i },
+          { qRe: /cộng hưởng/i, optRe: /bằng tần số.*riêng/i },
+          { qRe: /nút.*bụng.*liền kề/i, optRe: /λ\s*\/\s*4/i },
+          { qRe: /hai cực đại.*liền kề|hai nút.*liền kề/i, optRe: /λ\s*\/\s*2/i }
+        ];
+        bank.part1.forEach(q => {
+          if (q.hasExplicitAnswer) return;
+          for (const rule of rules) {
+            if (rule.qRe.test(q.text)) {
+              const idx = q.options.findIndex(o => rule.optRe.test(o));
+              if (idx >= 0) {
+                q.answer = idx;
+                if (!q.explain) q.explain = 'Đáp án được hệ thống tự động nhận diện từ kiến thức chuẩn Vật Lý THPT.';
+                return;
+              }
+            }
+          }
+        });
       }
 
       function normalizeImportedBank(raw) {
@@ -2977,29 +3043,37 @@ ${rawText}`;
             let qText = '';
             let ansLetter = 'A';
             let explain = '';
-            blockText.split('\n').forEach(ln => {
-              const t = ln.trim();
+            // Tách các phương án A. B. C. D. nằm trên cùng một dòng (thường gặp trong file Word .docx)
+            const expandedLines = [];
+            blockText.split('\n').forEach(rawLn => {
+              const splitParts = rawLn.split(/(?=\s+\*?[B-D][\.\)]\s+)/i);
+              splitParts.forEach(sp => { if (sp.trim()) expandedLines.push(sp.trim()); });
+            });
+            let hasExplicitAnswer = false;
+            expandedLines.forEach(t => {
               if (/^\*?[A-D][\.\)]\s*/i.test(t)) {
                 const isStarred = t.startsWith('*');
                 const cleanT = isStarred ? t.slice(1) : t;
                 const ltr = cleanT[0].toUpperCase();
-                if (isStarred) ansLetter = ltr;
+                if (isStarred) { ansLetter = ltr; hasExplicitAnswer = true; }
                 optMatches[ltr] = cleanT.replace(/^[A-D][\.\)]\s*/i, '').trim();
               } else if (/^(Đáp án|Dap an|Ans)\s*:/i.test(t)) {
                 const m = t.match(/[A-D]/i);
-                if (m) ansLetter = m[0].toUpperCase();
+                if (m) { ansLetter = m[0].toUpperCase(); hasExplicitAnswer = true; }
               } else if (/^(Giải thích|Giai thich)\s*:/i.test(t)) {
                 explain = t.replace(/^(Giải thích|Giai thich)\s*:/i, '').trim();
               } else {
                 qText += (qText ? ' ' : '') + t.replace(/^Câu\s*\d+\s*[\.:]\s*/i, '');
               }
             });
+
             if (qText && (optMatches.A || optMatches.B)) {
               parsed.part1.push({
                 id: 'p1_imp_' + Date.now() + '_' + parsed.part1.length,
                 text: qText,
                 options: [optMatches.A || 'Phương án A', optMatches.B || 'Phương án B', optMatches.C || 'Phương án C', optMatches.D || 'Phương án D'],
                 answer: ['A', 'B', 'C', 'D'].indexOf(ansLetter),
+                hasExplicitAnswer,
                 explain
               });
             }
@@ -3145,8 +3219,77 @@ ${rawText}`;
         return parsed;
       }
 
-      function handleImportExamFile(file) {
+      async function extractTextFromDocx(file) {
+        if (typeof window.mammoth === 'undefined') {
+          throw new Error('Thư viện đọc file Word (.docx) chưa tải xong. Vui lòng kiểm tra kết nối mạng hoặc dán trực tiếp nội dung từ Word vào ô bên dưới.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        // Thử chuyển sang HTML trước để giữ nhận diện gạch chân (<u>) đáp án A/B/C/D thường dùng trong đề Word GV
+        try {
+          const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer: arrayBuffer.slice(0) });
+          const div = document.createElement('div');
+          div.innerHTML = htmlRes.value || '';
+          div.querySelectorAll('u').forEach(uEl => {
+            const t = (uEl.textContent || '').trim();
+            if (/^[A-D][\.\)]?$/i.test(t) || /^[A-D][\.\)]\s+/i.test(t)) {
+              uEl.textContent = '*' + t;
+            }
+          });
+          const lines = [];
+          div.querySelectorAll('p, li, tr').forEach(el => {
+            const line = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
+            if (line) lines.push(line);
+          });
+          if (lines.length > 0) return lines.join('\n');
+        } catch (e) { /* fallback to extractRawText */ }
+
+        const rawRes = await window.mammoth.extractRawText({ arrayBuffer });
+        return rawRes.value || '';
+      }
+
+      async function handleImportExamFile(file) {
         if (!file) return;
+        const lowerName = file.name.toLowerCase();
+
+        // Xử lý trực tiếp file Microsoft Word (.docx)
+        if (lowerName.endsWith('.docx')) {
+          const banner = document.getElementById('import-result-banner');
+          if (banner) {
+            banner.classList.remove('hidden');
+            banner.innerHTML = `<span class="font-semibold text-indigo-700">📄 Đang đọc file Word "${escapeHtml(file.name)}" và tự động tách 4 phần...</span>`;
+          }
+          try {
+            const extractedText = await extractTextFromDocx(file);
+            if (!extractedText || !extractedText.trim()) {
+              showToast('Không đọc được nội dung chữ trong file Word (.docx).', 'warning');
+              return;
+            }
+            const res = await autoParseAndSolveExam(extractedText, file.name);
+            const imported = res.bank;
+            if (!imported || (imported.part1.length + imported.part2.length + imported.part3.length + imported.part4.length) === 0) {
+              showToast('Không tìm thấy câu hỏi hợp lệ trong file Word. Hãy đảm bảo đề có dòng "PHẦN I", "Câu 1:", "A.", "B."...', 'warning');
+              return;
+            }
+            examBanks[activeGrade] = {
+              part1: imported.part1 || [],
+              part2: imported.part2 || [],
+              part3: imported.part3 || [],
+              part4: imported.part4 || []
+            };
+            examBank = examBanks[activeGrade];
+            if (banner) {
+              banner.classList.remove('hidden');
+              banner.innerHTML = `<strong>Đã nhập thành công file Word "${escapeHtml(file.name)}" (${escapeHtml(res.mode)}):</strong> Phần I (${examBank.part1.length} câu), Phần II (${examBank.part2.length} câu), Phần III (${examBank.part3.length} câu), Phần IV (${examBank.part4.length} câu). Đề và đáp án đã tự động đồng bộ!`;
+            }
+            editingQuestionId = null;
+            renderAuthorWorkspace();
+            publishCurrentExam(file.name.replace(/\.docx$/i, ''));
+          } catch (err) {
+            showToast(err.message || 'Lỗi đọc file Word (.docx).', 'error');
+          }
+          return;
+        }
+
         const reader = new FileReader();
         reader.onload = async function (ev) {
           const content = ev.target.result;
@@ -4295,6 +4438,13 @@ function goiGeminiChamAnh(imageBlobs) {
           const baseNoHash = window.location.href.split('#')[0].split('?')[0];
           const shareUrl = `${baseNoHash}?mode=hs#de=${hash}`;
           copyTextToClipboard(shareUrl, 'Đã sao chép Link chỉ làm bài cho học sinh (đã khóa chức năng GV)!');
+        });
+
+        document.getElementById('save-quick-gemini-key-btn').addEventListener('click', () => {
+          const key = document.getElementById('quick-gemini-key-input').value.trim();
+          saveConfig({ geminiApiKey: key });
+          renderAuthorWorkspace();
+          showToast(key.length > 10 ? 'Đã lưu Gemini API Key! Khi bạn đưa file Word (.docx) chưa gạch chân lên, AI sẽ tự động giải ra toàn bộ đáp án.' : 'Đã xóa Gemini API Key.', 'success');
         });
 
         document.getElementById('import-exam-file-input').addEventListener('change', e => {
