@@ -2521,6 +2521,7 @@
           wrap.innerHTML = `
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-amber-700">${q ? 'Đang sửa câu Trả lời ngắn' : 'Thêm câu Trả lời ngắn (Phần III)'}</h3>
+              <button type="button" id="ai-solve-p3-only-btn" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold flex items-center gap-1 transition">✨ AI Giải Phần III</button>
               ${q ? `<button type="button" id="cancel-edit-q-btn" class="text-xs text-slate-500 hover:text-slate-800 underline">Hủy sửa</button>` : ''}
             </div>
             <form id="author-q-form" class="space-y-3 text-xs">
@@ -2894,47 +2895,89 @@ ${JSON.stringify(examBank)}`;
         document.getElementById('variant-preview-modal').classList.remove('hidden');
       }
 
-      // Smart AI Parser & Auto-Solver: Tự hiểu số câu từng phần & tự động giải ra đáp án + biểu điểm
-      async function autoParseAndSolveExam(rawText, sourceLabel) {
-        const autoSolve = document.getElementById('auto-solve-toggle') ? document.getElementById('auto-solve-toggle').checked : true;
-        const banner = document.getElementById('import-result-banner');
-
-        // 1. Nếu giáo viên đã nhập Gemini API Key và bật Tự giải -> Dùng Gemini AI đọc toàn bộ đề, đếm đúng từng phần và giải chính xác 100%
-        if (autoSolve && config.geminiApiKey && config.geminiApiKey.trim().length > 10) {
-          if (banner) {
-            banner.classList.remove('hidden');
-            banner.innerHTML = `<span class="font-semibold text-indigo-700">🤖 AI đang đọc đề "${escapeHtml(sourceLabel)}", tự động phân loại 4 phần và giải đáp án Vật Lý...</span>`;
-          }
+      async function callGeminiJson(parts) {
+        const key = (config.geminiApiKey || '').trim();
+        if (key.length <= 10) return { ok: false, error: 'Chưa nhập Gemini API Key' };
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        let lastErr = 'Không kết nối được';
+        for (const model of models) {
           try {
-            const prompt = `Bạn là giáo viên Vật lí THPT chuyên nghiệp. Hãy phân tích đề kiểm tra sau thành đúng 4 phần (part1: Trắc nghiệm A/B/C/D, part2: Đúng/Sai 4 ý a/b/c/d, part3: Trả lời ngắn điền số, part4: Tự luận kèm biểu điểm), TỰ ĐỘNG đếm đủ toàn bộ câu hỏi của từng phần và TỰ GIẢI CHÍNH XÁC ĐÁP ÁN + LỜI GIẢI NGẮN cho mọi câu (kể cả khi đề gốc chưa có đáp án).
-CHỈ trả về JSON hợp lệ đúng cấu trúc sau (không thêm markdown):
-{
-  "part1": [{"text": "...", "options": ["...", "...", "...", "..."], "answer": 0, "explain": "..."}],
-  "part2": [{"text": "...", "statements": [{"key":"a","text":"...","answer":true},{"key":"b","text":"...","answer":false},{"key":"c","text":"...","answer":true},{"key":"d","text":"...","answer":false}], "explain": "..."}],
-  "part3": [{"text": "...", "answer": "12.5", "unit": "J", "tolerance": 0.05, "explain": "..."}],
-  "part4": [{"text": "...", "maxScore": 1.5, "rubric": [{"label": "Bước 1...", "points": 0.5}, {"label": "Bước 2...", "points": 0.5}, {"label": "Bước 3...", "points": 0.5}]}]
-}
-
-NỘI DUNG ĐỀ THI:
-${rawText}`;
-
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(config.geminiApiKey.trim())}`, {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+            const res = await fetch(url, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': key
+              },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  temperature: 0.1
+                }
+              })
             });
             if (res.ok) {
               const data = await res.json();
               const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
               const m = txt.match(/\{[\s\S]*\}/);
               if (m) {
-                const parsed = JSON.parse(m[0]);
-                const normalized = normalizeImportedBank(parsed);
-                const totalQ = normalized.part1.length + normalized.part2.length + normalized.part3.length + normalized.part4.length;
-                if (totalQ > 0) {
-                  return { bank: normalized, mode: 'Gemini AI (Tự tách phần & Tự giải đáp án)' };
-                }
+                return { ok: true, model, json: JSON.parse(m[0]) };
               }
+              lastErr = 'Phản hồi JSON không hợp lệ';
+            } else {
+              let detail = '';
+              try {
+                const errJson = await res.json();
+                detail = errJson?.error?.message || '';
+              } catch (e) {}
+              lastErr = `HTTP ${res.status}${detail ? ': ' + detail.slice(0, 80) : ''}`;
+              if (res.status === 400 || res.status === 403) break;
+            }
+          } catch (e) {
+            lastErr = e.message || 'Lỗi mạng';
+          }
+        }
+        return { ok: false, error: lastErr };
+      }
+
+      // Smart AI Parser & Auto-Solver: Tự hiểu số câu từng phần & tự động giải ra đáp án + biểu điểm
+      async function autoParseAndSolveExam(rawText, sourceLabel) {
+        const autoSolve = document.getElementById('auto-solve-toggle') ? document.getElementById('auto-solve-toggle').checked : true;
+        const banner = document.getElementById('import-result-banner');
+
+        // 1. Nếu giáo viên đã nhập Gemini API Key và bật Tự giải -> Dùng Gemini AI (2.5-flash -> 2.0-flash) giải đủ cả 4 phần, đặc biệt tính chính xác Phần III Trả lời ngắn
+        if (autoSolve && config.geminiApiKey && config.geminiApiKey.trim().length > 10) {
+          if (banner) {
+            banner.classList.remove('hidden');
+            banner.innerHTML = `<span class="font-semibold text-indigo-700">🤖 AI đang đọc đề "${escapeHtml(sourceLabel)}", tự động phân loại 4 phần và giải chi tiết đáp án (kể cả Phần III Trả lời ngắn)...</span>`;
+          }
+          try {
+            const prompt = `Bạn là giáo viên Vật lí THPT giỏi, tính toán chính xác tuyệt đối. Hãy phân tích đề kiểm tra sau thành đúng 4 phần (part1: Trắc nghiệm A/B/C/D, part2: Đúng/Sai 4 ý a/b/c/d, part3: Trả lời ngắn điền số, part4: Tự luận kèm biểu điểm), TỰ ĐỘNG đếm đủ toàn bộ câu hỏi của từng phần và TỰ GIẢI CHÍNH XÁC ĐÁP ÁN + LỜI GIẢI cho mọi câu (kể cả khi đề gốc chưa gạch chân hay chưa có đáp án).
+QUY TẮC BẮT BUỘC CHO PHẦN III (part3 - Trả lời ngắn):
+- Phải giải từng bước công thức và thay số thật cẩn thận trong trường "explain" trước.
+- Trường "answer" CHỈ ghi giá trị số kết quả bằng dấu chấm thập phân (ví dụ "24.3" hoặc "668" hoặc "-15"), TUYỆT ĐỐI KHÔNG để trống, không ghi kèm đơn vị vào "answer", và không điền "0" khi kết quả tính ra khác 0.
+- Trường "unit" ghi đơn vị (ví dụ "kJ", "lít", "atm", "cm/s", "°C", hoặc "" nếu không có).
+CHỈ trả về JSON hợp lệ đúng cấu trúc sau:
+{
+  "part1": [{"text": "...", "options": ["...", "...", "...", "..."], "answer": 0, "explain": "..."}],
+  "part2": [{"text": "...", "statements": [{"key":"a","text":"...","answer":true},{"key":"b","text":"...","answer":false},{"key":"c","text":"...","answer":true},{"key":"d","text":"...","answer":false}], "explain": "..."}],
+  "part3": [{"text": "...", "explain": "Công thức và phép tính chi tiết...", "answer": "12.5", "unit": "J", "tolerance": 0.05}],
+  "part4": [{"text": "...", "maxScore": 1.5, "rubric": [{"label": "Bước 1...", "points": 0.5}, {"label": "Bước 2...", "points": 0.5}, {"label": "Bước 3...", "points": 0.5}]}]
+}
+
+NỘI DUNG ĐỀ THI:
+${rawText}`;
+
+            const aiResult = await callGeminiJson([{ text: prompt }]);
+            if (aiResult.ok && aiResult.json) {
+              const normalized = normalizeImportedBank(aiResult.json);
+              const totalQ = normalized.part1.length + normalized.part2.length + normalized.part3.length + normalized.part4.length;
+              if (totalQ > 0) {
+                return { bank: normalized, mode: `Gemini AI (${aiResult.model} — đã tự giải đủ 4 phần)` };
+              }
+            } else if (aiResult.error) {
+              showToast(`Lỗi Gemini API (${aiResult.error}). Đang dùng bộ phân tích tích hợp — hãy kiểm tra lại API Key!`, 'error');
             }
           } catch (err) {
             showToast('Không gọi được Gemini AI, chuyển sang bộ phân tích thông minh tích hợp.', 'warning');
@@ -3009,14 +3052,19 @@ ${rawText}`;
           }),
           explain: String(q.explain || '')
         }));
-        const part3 = (raw.part3 || []).map((q, i) => ({
-          id: q.id || `p3_ai_${now}_${i}`,
-          text: String(q.text || '').trim(),
-          answer: String(q.answer != null ? q.answer : '0').replace(',', '.'),
-          tolerance: Number(q.tolerance) || 0.05,
-          unit: String(q.unit || ''),
-          explain: String(q.explain || '')
-        }));
+        const part3 = (raw.part3 || []).map((q, i) => {
+          const rawAns = String(q.answer != null ? q.answer : '').replace(',', '.').trim();
+          const numMatch = rawAns.match(/-?\d+(?:\.\d+)?/);
+          const cleanAns = numMatch ? numMatch[0] : (rawAns || '0');
+          return {
+            id: q.id || `p3_ai_${now}_${i}`,
+            text: String(q.text || '').trim(),
+            answer: cleanAns,
+            tolerance: Number(q.tolerance) || 0.05,
+            unit: String(q.unit || ''),
+            explain: String(q.explain || '')
+          };
+        });
         const part4 = (raw.part4 || []).map((q, i) => {
           const rubric = Array.isArray(q.rubric) && q.rubric.length > 0
             ? q.rubric.map((r, ri) => ({ id: r.id || `r_ai_${now}_${i}_${ri}`, label: String(r.label || `Bước ${ri + 1}`), points: Number(r.points) || 0.5 }))
@@ -4615,10 +4663,42 @@ function goiGeminiChamAnh(imageBlobs) {
           if (e.target.id === 'author-q-form') handleAuthorFormSubmit(e);
         });
 
-        document.getElementById('author-editor-form-wrap').addEventListener('click', e => {
+        document.getElementById('author-editor-form-wrap').addEventListener('click', async e => {
           if (e.target.id === 'cancel-edit-q-btn') {
             editingQuestionId = null;
             renderAuthorWorkspace();
+            return;
+          }
+          if (e.target.closest('#ai-solve-p3-only-btn')) {
+            if (!config.geminiApiKey || config.geminiApiKey.trim().length <= 10) {
+              showToast('Hãy dán Gemini API Key vào thanh màu vàng và bấm Lưu Key trước nhé!', 'warning');
+              return;
+            }
+            if (examBank.part3.length === 0) {
+              showToast('Chưa có câu hỏi Phần III nào để giải.', 'info');
+              return;
+            }
+            showToast('🤖 AI đang tính toán đáp số cho tất cả câu Phần III...', 'info');
+            const qList = examBank.part3.map((item, i) => `Câu ${i + 1}: ${item.text}`).join('\n');
+            const p3Prompt = `Giải chính xác từng bài tập Vật lí Trả lời ngắn sau đây. CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "công thức & phép tính", "answer": "số kết quả dùng dấu chấm thập phân", "unit": "đơn vị"}]}. Tuyệt đối không bỏ trống đáp án:\n${qList}`;
+            const res = await callGeminiJson([{ text: p3Prompt }]);
+            if (res.ok && res.json && Array.isArray(res.json.answers)) {
+              res.json.answers.forEach((a, idx) => {
+                const target = examBank.part3[a.index != null ? a.index : idx];
+                if (target) {
+                  const rawAns = String(a.answer != null ? a.answer : '').replace(',', '.').trim();
+                  const m = rawAns.match(/-?\d+(?:\.\d+)?/);
+                  if (m) target.answer = m[0];
+                  if (a.unit) target.unit = String(a.unit);
+                  if (a.explain) target.explain = String(a.explain);
+                }
+              });
+              renderAuthorWorkspace();
+              syncExamToStudents(true, true);
+              showToast(`AI (${res.model}) đã giải xong đáp số cho ${examBank.part3.length} câu Phần III!`, 'success');
+            } else {
+              showToast(`Không giải được Phần III (${res.error || 'Lỗi API'}). Kiểm tra lại Gemini API Key nhé!`, 'error');
+            }
           }
         });
 
