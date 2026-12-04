@@ -1943,6 +1943,22 @@
           .replace(/"/g, '&quot;');
       }
 
+      // Tự động xóa tiền tố "Câu 1:", "Câu 15.", "Bài 1:" để tránh lặp chữ Câu khi hiển thị hoặc đảo đề
+      function cleanQuestionText(str) {
+        return String(str == null ? '' : str)
+          .trim()
+          .replace(/^(?:(?:Câu|Bài|Tự\s*luận)\s*\d+\s*(?:\([^)]*\))?\s*[:.\-–]?\s*)+/i, '')
+          .trim();
+      }
+
+      // Tự động xóa tiền tố "A.", "B)", "a)", "*C." khỏi nội dung phương án / mệnh đề để không bị lặp (B) C. khi đảo đáp án
+      function cleanOptionText(str) {
+        return String(str == null ? '' : str)
+          .trim()
+          .replace(/^\*?\s*[A-Da-d]\s*[\.)\-:]\s+/, '')
+          .trim();
+      }
+
       function shuffleArray(arr, seed) {
         const copy = arr.slice();
         let s = seed;
@@ -2168,7 +2184,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
                   <span class="inline-block px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-xs mr-1.5">Câu ${idx + 1}</span>
-                  ${escapeHtml(q.text)}
+                  ${escapeHtml(cleanQuestionText(q.text))}
                 </div>
                 <button type="button" data-flag="${q.id}" class="flag-btn shrink-0 p-1.5 rounded-lg border text-xs transition ${isFlagged ? 'bg-amber-50 border-amber-300 text-amber-600' : 'border-slate-200 text-slate-400 hover:text-amber-500'}" title="Đánh dấu xem lại">
                   <i data-lucide="flag" class="w-4 h-4"></i>
@@ -2181,7 +2197,7 @@
                     <button type="button" data-p1-q="${q.id}" data-opt="${optIdx}"
                       class="p1-opt-btn text-left p-3 rounded-xl border text-sm transition flex items-start gap-2.5 ${selected ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-medium ring-1 ring-indigo-600' : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700'}">
                       <span class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs font-bold ${selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[optIdx] || optIdx + 1}</span>
-                      <span class="pt-0.5">${escapeHtml(opt.text)}</span>
+                      <span class="pt-0.5">${escapeHtml(cleanOptionText(opt.text))}</span>
                     </button>
                   `;
                 }).join('')}
@@ -2212,7 +2228,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
                   <span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs mr-1.5">Câu ${idx + 1}</span>
-                  ${escapeHtml(q.text)}
+                  ${escapeHtml(cleanQuestionText(q.text))}
                 </div>
                 <button type="button" data-flag="${q.id}" class="flag-btn shrink-0 p-1.5 rounded-lg border text-xs transition ${isFlagged ? 'bg-amber-50 border-amber-300 text-amber-600' : 'border-slate-200 text-slate-400 hover:text-amber-500'}" title="Đánh dấu xem lại">
                   <i data-lucide="flag" class="w-4 h-4"></i>
@@ -2223,7 +2239,7 @@
                   const val = ansObj[st.key];
                   return `
                     <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/70">
-                      <div class="text-sm text-slate-800"><strong class="text-emerald-700 mr-1">${st.key})</strong> ${escapeHtml(st.text)}</div>
+                      <div class="text-sm text-slate-800"><strong class="text-emerald-700 mr-1">${st.key})</strong> ${escapeHtml(cleanOptionText(st.text))}</div>
                       <div class="flex items-center gap-2 shrink-0">
                         <button type="button" data-p2-q="${q.id}" data-key="${st.key}" data-val="true"
                           class="p2-opt-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${val === true ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-emerald-50'}">Đúng</button>
@@ -2259,7 +2275,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
                   <span class="inline-block px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs mr-1.5">Câu ${idx + 1}</span>
-                  ${escapeHtml(q.text)}
+                  ${escapeHtml(cleanQuestionText(q.text))}
                 </div>
                 <button type="button" data-flag="${q.id}" class="flag-btn shrink-0 p-1.5 rounded-lg border text-xs transition ${isFlagged ? 'bg-amber-50 border-amber-300 text-amber-600' : 'border-slate-200 text-slate-400 hover:text-amber-500'}" title="Đánh dấu xem lại">
                   <i data-lucide="flag" class="w-4 h-4"></i>
@@ -2295,7 +2311,7 @@
                 <span class="inline-block px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs">Tự luận ${idx + 1} · ${Number(q.maxScore).toFixed(1).replace('.', ',')} điểm</span>
                 <span class="text-xs text-slate-400">Chấm tự động theo ${(q.rubric || []).length} tiêu chí biểu điểm</span>
               </div>
-              <div class="text-sm sm:text-base font-medium text-slate-900 whitespace-pre-line leading-relaxed">${escapeHtml(q.text)}</div>
+              <div class="text-sm sm:text-base font-medium text-slate-900 whitespace-pre-line leading-relaxed">${escapeHtml(cleanQuestionText(q.text))}</div>
             </div>
           `;
         });
@@ -2346,10 +2362,18 @@
                   class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500">
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button type="button" id="open-mailto-btn" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold flex items-center gap-1.5 transition">
-                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Mở ứng dụng Email (mailto)
-                </button>
-                <span class="text-[11px] text-slate-500">Hoặc bấm <strong>Nộp bài &amp; Gửi mail</strong> để hệ thống chấm ngay lập tức.</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="open-gmail-web-btn" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold flex items-center gap-1.5 shadow-xs transition">
+                    <i data-lucide="mail" class="w-3.5 h-3.5"></i> Mở Gmail soạn sẵn thư
+                  </button>
+                  <button type="button" id="open-mailto-btn" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> App Mail (ĐThoại)
+                  </button>
+                  <button type="button" id="copy-email-subject-btn" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy tiêu đề
+                  </button>
+                </div>
+                <span class="text-[11px] text-slate-500">Mở Gmail → đính kèm ảnh (📎) → Gửi, rồi bấm <strong>Nộp bài</strong>.</span>
               </div>
             </div>
           </div>
@@ -2679,7 +2703,7 @@
             <div class="p-3.5 rounded-xl border ${editingQuestionId === q.id ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200 bg-white'} space-y-1.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="text-xs sm:text-sm font-medium text-slate-900 line-clamp-2">
-                  <span class="font-bold text-indigo-700 mr-1">Câu ${idx + 1}:</span>${escapeHtml(q.text)}
+                  <span class="font-bold text-indigo-700 mr-1">Câu ${idx + 1}:</span>${escapeHtml(cleanQuestionText(q.text))}
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-edit-q="${q.id}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-medium">Sửa</button>
@@ -3176,17 +3200,17 @@ ${rawText}`;
         const now = Date.now();
         const part1 = (raw.part1 || []).map((q, i) => ({
           id: q.id || `p1_ai_${now}_${i}`,
-          text: String(q.text || '').trim(),
-          options: Array.isArray(q.options) && q.options.length >= 4 ? q.options.slice(0, 4).map(String) : ['A', 'B', 'C', 'D'],
+          text: cleanQuestionText(q.text),
+          options: Array.isArray(q.options) && q.options.length >= 4 ? q.options.slice(0, 4).map(cleanOptionText) : ['A', 'B', 'C', 'D'],
           answer: parsePart1AnswerIndex(q.answerLetter != null ? q.answerLetter : q.answer),
           explain: String(q.explain || '')
         }));
         const part2 = (raw.part2 || []).map((q, i) => ({
           id: q.id || `p2_ai_${now}_${i}`,
-          text: String(q.text || '').trim(),
+          text: cleanQuestionText(q.text),
           statements: ['a', 'b', 'c', 'd'].map((k, idx) => {
             const st = (q.statements && q.statements[idx]) || {};
-            return { key: k, text: String(st.text || `Ý ${k}`), answer: parseBoolAnswer(st.answer) };
+            return { key: k, text: cleanOptionText(st.text || `Ý ${k}`), answer: parseBoolAnswer(st.answer) };
           }),
           explain: String(q.explain || '')
         }));
@@ -3196,7 +3220,7 @@ ${rawText}`;
           const cleanAns = numMatch ? numMatch[0] : (rawAns || '0');
           return {
             id: q.id || `p3_ai_${now}_${i}`,
-            text: String(q.text || '').trim(),
+            text: cleanQuestionText(q.text),
             answer: cleanAns,
             tolerance: Number(q.tolerance) || 0.05,
             unit: String(q.unit || ''),
@@ -3212,7 +3236,7 @@ ${rawText}`;
                 { id: `r_ai_${now}_${i}_2`, label: 'Tính ra kết quả đúng kèm đơn vị', points: 0.5 }
               ];
           const maxScore = round2(Number(q.maxScore) || rubric.reduce((acc, r) => acc + r.points, 0));
-          return { id: q.id || `p4_ai_${now}_${i}`, text: String(q.text || '').trim(), maxScore, rubric };
+          return { id: q.id || `p4_ai_${now}_${i}`, text: cleanQuestionText(q.text), maxScore, rubric };
         });
         return { part1, part2, part3, part4 };
       }
@@ -3753,6 +3777,29 @@ ${JSON.stringify(allRubric)}
         return `mailto:${encodeURIComponent(config.teacherEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       }
 
+      function buildGmailWebHref(submission) {
+        const subject = submission.emailSubject;
+        const body = [
+          `Kính gửi Thầy Nguyễn Đức Duy,`,
+          `Em xin nộp bài kiểm tra môn Vật Lý (4 phần):`,
+          `- Họ và tên: ${submission.student.name}`,
+          `- Lớp: ${submission.student.className}`,
+          `- Cột điểm: ${config.scoreColumn || 'KTTX 1'}`,
+          `- Mã đề: ${submission.student.code}`,
+          `- Điểm Phần I (Trắc nghiệm): ${submission.scores.p1.toFixed(2)}`,
+          `- Điểm Phần II (Đúng/Sai): ${submission.scores.p2.toFixed(2)}`,
+          `- Điểm Phần III (Trả lời ngắn): ${submission.scores.p3.toFixed(2)}`,
+          `- Ghi chú: ${examState.answers.p4TextNote || 'Em đính kèm ảnh chụp bài làm Phần IV Tự luận trong email này.'}`,
+          ``,
+          `(Em hãy bấm biểu tượng kẹp giấy 📎 đính kèm ảnh chụp bài làm Phần IV vào thư này trước khi bấm Gửi.)`
+        ].join('\n');
+        return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(config.teacherEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+
+      function getStandardEmailSubject(student) {
+        return `${config.subjectTag}[${config.scoreColumn || 'KTTX 1'}][${student.className}][DE-${student.code}] ${student.name}`;
+      }
+
       function setPipelineStepState(stepNum, state, msg) {
         const el = document.querySelector(`.pipeline-step[data-step="${stepNum}"]`);
         if (!el) return;
@@ -3783,7 +3830,7 @@ ${JSON.stringify(allRubric)}
         const objResult = gradeObjectiveParts();
         const m = getBankMetrics();
         const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' · Hôm nay';
-        const emailSubject = `${config.subjectTag}[DE-${examState.student.code}] ${examState.student.name} - ${examState.student.className}`;
+        const emailSubject = getStandardEmailSubject(examState.student);
 
         setPipelineStepState(1, 'active', `Đang gửi đến ${config.teacherEmail}...`);
         await new Promise(r => setTimeout(r, 400));
@@ -3922,7 +3969,7 @@ ${JSON.stringify(allRubric)}
           const rightAns = letters[item.correctIdx];
           revHtml += `
             <div class="p-3.5 rounded-xl border ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} text-xs space-y-1">
-              <div class="font-semibold text-slate-900">Câu ${item.idx}: ${escapeHtml(item.q.text)}</div>
+              <div class="font-semibold text-slate-900">Câu ${item.idx}: ${escapeHtml(cleanQuestionText(item.q.text))}</div>
               <div class="flex flex-wrap gap-3">
                 <span>Bạn chọn: <strong class="${item.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${userAns}</strong></span>
                 <span>Đáp án đúng: <strong class="text-emerald-700">${rightAns}</strong></span>
@@ -3958,7 +4005,7 @@ ${JSON.stringify(allRubric)}
         sub.objectiveDetails.p3Details.forEach(item => {
           revHtml += `
             <div class="p-3.5 rounded-xl border ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} text-xs space-y-1">
-              <div class="font-semibold text-slate-900">Câu ${item.idx}: ${escapeHtml(item.q.text)}</div>
+              <div class="font-semibold text-slate-900">Câu ${item.idx}: ${escapeHtml(cleanQuestionText(item.q.text))}</div>
               <div class="flex flex-wrap gap-3">
                 <span>Bạn điền: <strong class="${item.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(item.raw || 'Bỏ trống')}</strong></span>
                 <span>Đáp án đúng: <strong class="text-emerald-700">${escapeHtml(item.q.answer)} ${escapeHtml(item.q.unit || '')}</strong></span>
@@ -4570,14 +4617,28 @@ function goiGeminiChamAnh(imageBlobs) {
             updateProgressAndNav();
             return;
           }
+          if (e.target.closest('#open-gmail-web-btn')) {
+            const tempObj = gradeObjectiveParts();
+            const gmailUrl = buildGmailWebHref({
+              student: examState.student,
+              emailSubject: getStandardEmailSubject(examState.student),
+              scores: { p1: tempObj.p1Score, p2: tempObj.p2Score, p3: tempObj.p3Score }
+            });
+            window.open(gmailUrl, '_blank', 'noopener');
+            return;
+          }
           if (e.target.closest('#open-mailto-btn')) {
             const tempObj = gradeObjectiveParts();
             const href = buildMailtoHref({
               student: examState.student,
-              emailSubject: `${config.subjectTag}[DE-${examState.student.code}] ${examState.student.name} - ${examState.student.className}`,
+              emailSubject: getStandardEmailSubject(examState.student),
               scores: { p1: tempObj.p1Score, p2: tempObj.p2Score, p3: tempObj.p3Score }
             });
-            window.open(href, '_blank');
+            window.location.href = href;
+            return;
+          }
+          if (e.target.closest('#copy-email-subject-btn')) {
+            copyTextToClipboard(getStandardEmailSubject(examState.student), 'Đã sao chép tiêu đề email chuẩn! Hãy dán vào Gmail cùng ảnh bài làm.');
             return;
           }
           const thumb = e.target.closest('[data-lightbox-src]');
@@ -4958,7 +5019,7 @@ function goiGeminiChamAnh(imageBlobs) {
         // Result screen actions
         document.getElementById('view-in-inbox-btn').addEventListener('click', () => switchTab('inbox'));
         document.getElementById('open-mailto-after-btn').addEventListener('click', () => {
-          if (examState.lastSubmission) window.open(buildMailtoHref(examState.lastSubmission), '_blank');
+          if (examState.lastSubmission) window.open(buildGmailWebHref(examState.lastSubmission), '_blank', 'noopener');
         });
         document.getElementById('retake-exam-btn').addEventListener('click', () => {
           document.getElementById('exam-result-screen').classList.add('hidden');
