@@ -536,18 +536,59 @@
               </select>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="author-exam-duration" class="block text-xs font-semibold text-slate-700 mb-1">Thời gian (phút)</label>
               <input type="number" id="author-exam-duration" min="5" max="180" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
             </div>
             <div>
-              <label for="author-code-count" class="block text-xs font-semibold text-slate-700 mb-1">Số lượng mã đề</label>
+              <label for="author-code-count" class="block text-xs font-semibold text-slate-700 mb-1">Số lượng mã đề (1–40)</label>
               <input type="number" id="author-code-count" min="1" max="40" value="8" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
             </div>
-            <div>
-              <label for="author-p1-point" class="block text-xs font-semibold text-slate-700 mb-1">Điểm/câu P.I</label>
-              <input type="number" id="author-p1-point" step="0.05" min="0.1" max="2" value="0.25" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+
+          <!-- Bảng cấu hình thang điểm từng phần (Phần I, II, III, IV) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">Thang điểm từng phần</span>
+              <span id="author-total-pts-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Tổng: 10,00đ</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-white p-2 rounded-lg border border-indigo-200">
+                <label for="author-p1-point" class="block font-semibold text-indigo-700 mb-1">Phần I (đ/câu)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="author-p1-point" step="0.05" min="0" max="5" value="0.25" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                  <span id="sub-pts-p1" class="text-[11px] text-slate-500 shrink-0">=3,0đ</span>
+                </div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-emerald-200">
+                <label for="author-p2-item-point" class="block font-semibold text-emerald-700 mb-1">Phần II (đ/ý Đ-S)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="author-p2-item-point" step="0.05" min="0" max="2" value="0.25" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                  <span id="sub-pts-p2" class="text-[11px] text-slate-500 shrink-0">=2,0đ</span>
+                </div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-amber-200">
+                <label for="author-p3-point" class="block font-semibold text-amber-700 mb-1">Phần III (đ/câu)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="author-p3-point" step="0.05" min="0" max="5" value="0.5" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                  <span id="sub-pts-p3" class="text-[11px] text-slate-500 shrink-0">=2,0đ</span>
+                </div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-rose-200">
+                <label for="author-p4-point" class="block font-semibold text-rose-700 mb-1">Phần IV TL (đ/câu)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="author-p4-point" step="0.25" min="0" max="10" value="1.5" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-500">
+                  <span id="sub-pts-p4" class="text-[11px] text-slate-500 shrink-0">=3,0đ</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <label for="author-p2-mode" class="text-slate-600 font-medium">Cách tính điểm Phần II:</label>
+              <select id="author-p2-mode" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-emerald-800 outline-none">
+                <option value="bgd">Thang BGD (10% - 25% - 50% - 100%)</option>
+                <option value="per_item">Tính đều theo từng ý đúng</option>
+              </select>
             </div>
           </div>
           <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
@@ -945,7 +986,10 @@
         examCodeCount: 8,
         scoreColumn: 'KTTX 1',
         p1PointPerQ: 0.25,
+        p2Mode: 'bgd',
+        p2PointPerItem: 0.25,
         p3PointPerQ: 0.5,
+        p4PointPerQ: 1.5,
         teacherEmail: 'izimayblack@gmail.com',
         subjectTag: '[TU-LUAN]',
         geminiApiKey: '',
@@ -1569,9 +1613,13 @@
       }
 
       function getBankMetrics() {
-        const p1Pts = round2(examBank.part1.length * (Number(config.p1PointPerQ) || 0.25));
-        const p2Pts = round2(examBank.part2.length * 1.0);
-        const p3Pts = round2(examBank.part3.length * (Number(config.p3PointPerQ) || 0.5));
+        const p1W = Number(config.p1PointPerQ);
+        const p2ItemW = Number(config.p2PointPerItem);
+        const p3W = Number(config.p3PointPerQ);
+        const p1Pts = round2(examBank.part1.length * (isNaN(p1W) ? 0.25 : p1W));
+        const p2TotalItems = examBank.part2.reduce((sum, q) => sum + ((q.statements && q.statements.length) || 4), 0);
+        const p2Pts = round2(p2TotalItems * (isNaN(p2ItemW) ? 0.25 : p2ItemW));
+        const p3Pts = round2(examBank.part3.length * (isNaN(p3W) ? 0.5 : p3W));
         const p4Pts = round2(examBank.part4.reduce((s, q) => s + (Number(q.maxScore) || 0), 0));
         const totalPts = round2(p1Pts + p2Pts + p3Pts + p4Pts);
         const totalQ = examBank.part1.length + examBank.part2.length + examBank.part3.length + examBank.part4.length;
@@ -1620,7 +1668,10 @@
                 examTitle: config.examTitle,
                 durationMinutes: config.durationMinutes,
                 p1PointPerQ: config.p1PointPerQ,
+                p2Mode: config.p2Mode,
+                p2PointPerItem: config.p2PointPerItem,
                 p3PointPerQ: config.p3PointPerQ,
+                p4PointPerQ: config.p4PointPerQ,
                 teacherPinHash: config.teacherPinHash || '',
                 examBank: examBank,
                 examVariants: examVariants,
@@ -1652,6 +1703,9 @@
           cc: config.examCodeCount || 8,
           sc: config.scoreColumn || 'KTTX 1',
           p1p: config.p1PointPerQ,
+          p2m: config.p2Mode || 'bgd',
+          p2i: config.p2PointPerItem != null ? config.p2PointPerItem : 0.25,
+          p3p: config.p3PointPerQ != null ? config.p3PointPerQ : 0.5,
           b: examBank,
           v: Object.keys(examVariants).length <= 6 ? examVariants : {}
         };
@@ -1693,7 +1747,10 @@
                 durationMinutes: decoded.d || config.durationMinutes,
                 examCodeCount: decoded.cc || config.examCodeCount || 8,
                 scoreColumn: decoded.sc || config.scoreColumn || 'KTTX 1',
-                p1PointPerQ: decoded.p1p || config.p1PointPerQ
+                p1PointPerQ: decoded.p1p != null ? decoded.p1p : config.p1PointPerQ,
+                p2Mode: decoded.p2m || config.p2Mode || 'bgd',
+                p2PointPerItem: decoded.p2i != null ? decoded.p2i : config.p2PointPerItem,
+                p3PointPerQ: decoded.p3p != null ? decoded.p3p : config.p3PointPerQ
               });
               showToast('Đã tự động tải đề kiểm tra từ liên kết đồng bộ của giáo viên!', 'success');
               return;
@@ -1718,7 +1775,10 @@
                 const cloudUpdates = {
                   examTitle: data.examTitle || config.examTitle,
                   durationMinutes: data.durationMinutes || config.durationMinutes,
-                  p1PointPerQ: data.p1PointPerQ || config.p1PointPerQ
+                  p1PointPerQ: data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ,
+                  p2Mode: data.p2Mode || config.p2Mode || 'bgd',
+                  p2PointPerItem: data.p2PointPerItem != null ? data.p2PointPerItem : config.p2PointPerItem,
+                  p3PointPerQ: data.p3PointPerQ != null ? data.p3PointPerQ : config.p3PointPerQ
                 };
                 if (data.teacherPinHash) cloudUpdates.teacherPinHash = data.teacherPinHash;
                 saveConfig(cloudUpdates);
@@ -2138,7 +2198,7 @@
         let html = `
           <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-900">
             <strong>PHẦN II. Câu trắc nghiệm đúng sai (${m.p2Pts.toFixed(1).replace('.', ',')} điểm).</strong> Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn Đúng hoặc Sai.
-            <div class="text-xs text-emerald-800 mt-1">Thang điểm chuẩn BGD: Đúng 1 ý = 0,1đ · Đúng 2 ý = 0,25đ · Đúng 3 ý = 0,5đ · Đúng 4 ý = 1,0đ.</div>
+            <div class="text-xs text-emerald-800 mt-1">${(config.p2Mode || 'bgd') === 'per_item' ? `Mỗi ý Đúng/Sai trả lời chính xác được ${Number(config.p2PointPerItem || 0.25).toFixed(2).replace('.', ',')} điểm.` : `Thang điểm BGD (tối đa ${round2(4 * (Number(config.p2PointPerItem) || 0.25)).toFixed(2).replace('.', ',')}đ/câu): Đúng 1 ý = 10% · 2 ý = 25% · 3 ý = 50% · 4 ý = 100%.`}</div>
           </div>
         `;
         const curBank2 = examState.activeBank || examBank; if (curBank2.part2.length === 0) {
@@ -2409,6 +2469,22 @@
         document.getElementById('author-exam-duration').value = config.durationMinutes;
         document.getElementById('author-code-count').value = config.examCodeCount || 8;
         document.getElementById('author-p1-point').value = config.p1PointPerQ;
+        document.getElementById('author-p2-item-point').value = config.p2PointPerItem != null ? config.p2PointPerItem : 0.25;
+        document.getElementById('author-p2-mode').value = config.p2Mode || 'bgd';
+        document.getElementById('author-p3-point').value = config.p3PointPerQ != null ? config.p3PointPerQ : 0.5;
+        const avgP4 = examBank.part4.length > 0 ? round2(m.p4Pts / examBank.part4.length) : (config.p4PointPerQ || 1.5);
+        document.getElementById('author-p4-point').value = avgP4;
+        document.getElementById('sub-pts-p1').textContent = `=${m.p1Pts.toFixed(2).replace('.', ',')}đ`;
+        document.getElementById('sub-pts-p2').textContent = `=${m.p2Pts.toFixed(2).replace('.', ',')}đ`;
+        document.getElementById('sub-pts-p3').textContent = `=${m.p3Pts.toFixed(2).replace('.', ',')}đ`;
+        document.getElementById('sub-pts-p4').textContent = `=${m.p4Pts.toFixed(2).replace('.', ',')}đ`;
+        const totBadge = document.getElementById('author-total-pts-badge');
+        if (totBadge) {
+          totBadge.textContent = `Tổng: ${m.totalPts.toFixed(2).replace('.', ',')}đ`;
+          totBadge.className = Math.abs(m.totalPts - 10) < 0.01
+            ? 'px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
+            : 'px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        }
         document.getElementById('auto-sync-toggle').checked = !!config.autoSync;
         const qKeyEl = document.getElementById('quick-gemini-key-input');
         const qStatusEl = document.getElementById('quick-ai-status-label');
@@ -3476,7 +3552,9 @@ Biểu điểm:
         });
         const p1Score = round2(p1Correct * p1Weight);
 
-        const p2Scale = [0, 0.1, 0.25, 0.5, 1.0];
+        const p2ItemW = isNaN(Number(config.p2PointPerItem)) ? 0.25 : Number(config.p2PointPerItem);
+        const p2Mode = config.p2Mode || 'bgd';
+        const p2BgdRatios = [0, 0.1, 0.25, 0.5, 1.0];
         let p2Score = 0;
         const p2Details = (examState.activeBank || examBank).part2.map((q, idx) => {
           const ansObj = examState.answers.p2[q.id] || {};
@@ -3484,7 +3562,10 @@ Biểu điểm:
           q.statements.forEach(st => {
             if (ansObj[st.key] === st.answer) rightCount++;
           });
-          const pts = p2Scale[Math.min(4, rightCount)];
+          const maxQ = round2(q.statements.length * p2ItemW);
+          const pts = p2Mode === 'per_item'
+            ? round2(rightCount * p2ItemW)
+            : round2(maxQ * p2BgdRatios[Math.min(4, rightCount)]);
           p2Score += pts;
           return { idx: idx + 1, q, ansObj, rightCount, pts };
         });
@@ -4628,7 +4709,46 @@ function goiGeminiChamAnh(imageBlobs) {
           else syncConfigAndBankToUI();
         });
         document.getElementById('author-p1-point').addEventListener('change', e => {
-          saveConfig({ p1PointPerQ: parseFloat(e.target.value) || 0.25 });
+          const v = Math.max(0, parseFloat(e.target.value) || 0);
+          saveConfig({ p1PointPerQ: v });
+          renderAuthorWorkspace();
+          if (config.autoSync) syncExamToStudents(false, false);
+          else syncConfigAndBankToUI();
+        });
+        document.getElementById('author-p2-item-point').addEventListener('change', e => {
+          const v = Math.max(0, parseFloat(e.target.value) || 0);
+          saveConfig({ p2PointPerItem: v });
+          renderAuthorWorkspace();
+          if (config.autoSync) syncExamToStudents(false, false);
+          else syncConfigAndBankToUI();
+        });
+        document.getElementById('author-p2-mode').addEventListener('change', e => {
+          saveConfig({ p2Mode: e.target.value });
+          renderAuthorWorkspace();
+          if (config.autoSync) syncExamToStudents(false, false);
+          else syncConfigAndBankToUI();
+        });
+        document.getElementById('author-p3-point').addEventListener('change', e => {
+          const v = Math.max(0, parseFloat(e.target.value) || 0);
+          saveConfig({ p3PointPerQ: v });
+          renderAuthorWorkspace();
+          if (config.autoSync) syncExamToStudents(false, false);
+          else syncConfigAndBankToUI();
+        });
+        document.getElementById('author-p4-point').addEventListener('change', e => {
+          const v = Math.max(0, parseFloat(e.target.value) || 0);
+          saveConfig({ p4PointPerQ: v });
+          // Tự động chia lại điểm tối đa và tỷ lệ biểu điểm cho từng câu Phần IV theo mức điểm mới
+          examBank.part4.forEach(q => {
+            q.maxScore = v;
+            const rb = q.rubric || [];
+            if (rb.length > 0) {
+              const each = round2(v / rb.length);
+              rb.forEach((r, idx) => {
+                r.points = idx === rb.length - 1 ? round2(v - each * (rb.length - 1)) : each;
+              });
+            }
+          });
           renderAuthorWorkspace();
           if (config.autoSync) syncExamToStudents(false, false);
           else syncConfigAndBankToUI();
