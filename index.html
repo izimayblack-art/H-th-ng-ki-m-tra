@@ -2523,6 +2523,7 @@
           wrap.innerHTML = `
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-indigo-700">${q ? 'Đang sửa câu hỏi Phần I' : 'Thêm câu Trắc nghiệm (Phần I)'}</h3>
+              <button type="button" id="ai-solve-p1-only-btn" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[11px] font-bold flex items-center gap-1 transition">✨ AI Giải Phần I</button>
               ${q ? `<button type="button" id="cancel-edit-q-btn" class="text-xs text-slate-500 hover:text-slate-800 underline">Hủy sửa</button>` : ''}
             </div>
             <form id="author-q-form" class="space-y-3 text-xs">
@@ -2561,6 +2562,7 @@
           wrap.innerHTML = `
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-emerald-700">${q ? 'Đang sửa câu Đúng / Sai' : 'Thêm câu Đúng / Sai (Phần II)'}</h3>
+              <button type="button" id="ai-solve-p2-only-btn" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 transition">✨ AI Giải Phần II</button>
               ${q ? `<button type="button" id="cancel-edit-q-btn" class="text-xs text-slate-500 hover:text-slate-800 underline">Hủy sửa</button>` : ''}
             </div>
             <form id="author-q-form" class="space-y-3 text-xs">
@@ -3070,10 +3072,13 @@ QUY TẮC BẮT BUỘC CHO PHẦN III (part3 - Trả lời ngắn):
 - Phải giải từng bước công thức và thay số thật cẩn thận trong trường "explain" trước.
 - Trường "answer" CHỈ ghi giá trị số kết quả bằng dấu chấm thập phân (ví dụ "24.3" hoặc "668" hoặc "-15"), TUYỆT ĐỐI KHÔNG để trống, không ghi kèm đơn vị vào "answer", và không điền "0" khi kết quả tính ra khác 0.
 - Trường "unit" ghi đơn vị (ví dụ "kJ", "lít", "atm", "cm/s", "°C", hoặc "" nếu không có).
+QUY TẮC BẮT BUỘC CHO PHẦN I & PHẦN II ĐỂ ĐẠT ĐỘ CHÍNH XÁC 100%:
+- Với mỗi câu Phần I (part1): PHẢI suy luận/tính toán trong "explain" TRƯỚC, sau đó mới chọn chữ cái đáp án đúng "answerLetter" là "A", "B", "C" hoặc "D" khớp chính xác với vị trí trong mảng "options".
+- Với mỗi câu Phần II (part2): PHẢI phân tích/tính từng ý a, b, c, d trong "explain" TRƯỚC, sau đó mới gán boolean true (Đúng) hoặc false (Sai) thật chính xác cho từng ý trong "statements".
 CHỈ trả về JSON hợp lệ đúng cấu trúc sau:
 {
-  "part1": [{"text": "...", "options": ["...", "...", "...", "..."], "answer": 0, "explain": "..."}],
-  "part2": [{"text": "...", "statements": [{"key":"a","text":"...","answer":true},{"key":"b","text":"...","answer":false},{"key":"c","text":"...","answer":true},{"key":"d","text":"...","answer":false}], "explain": "..."}],
+  "part1": [{"text": "...", "options": ["nội dung A", "nội dung B", "nội dung C", "nội dung D"], "explain": "Suy luận/tính toán chi tiết...", "answerLetter": "B"}],
+  "part2": [{"text": "...", "explain": "Phân tích từng ý a, b, c, d...", "statements": [{"key":"a","text":"...","answer":true},{"key":"b","text":"...","answer":false},{"key":"c","text":"...","answer":true},{"key":"d","text":"...","answer":false}]}],
   "part3": [{"text": "...", "explain": "Công thức và phép tính chi tiết...", "answer": "12.5", "unit": "J", "tolerance": 0.05}],
   "part4": [{"text": "...", "maxScore": 1.5, "rubric": [{"label": "Bước 1...", "points": 0.5}, {"label": "Bước 2...", "points": 0.5}, {"label": "Bước 3...", "points": 0.5}]}]
 }
@@ -3146,13 +3151,34 @@ ${rawText}`;
         });
       }
 
+      function parsePart1AnswerIndex(rawVal) {
+        if (typeof rawVal === 'number' && !isNaN(rawVal)) {
+          return Math.min(3, Math.max(0, Math.floor(rawVal)));
+        }
+        const s = String(rawVal == null ? '' : rawVal).trim().toUpperCase();
+        const letterMatch = s.match(/\b([A-D])\b/) || s.match(/^([A-D])/);
+        if (letterMatch) return ['A', 'B', 'C', 'D'].indexOf(letterMatch[1]);
+        const num = parseInt(s, 10);
+        if (!isNaN(num)) return Math.min(3, Math.max(0, num));
+        return 0;
+      }
+
+      function parseBoolAnswer(val) {
+        if (typeof val === 'boolean') return val;
+        if (typeof val === 'number') return val !== 0;
+        const s = String(val == null ? '' : val).trim().toLowerCase();
+        if (s === 'false' || s === 'sai' || s === 's' || s === '0' || s === 'no') return false;
+        if (s === 'true' || s === 'đúng' || s === 'dung' || s === 'đ' || s === 'd' || s === '1' || s === 'yes') return true;
+        return false;
+      }
+
       function normalizeImportedBank(raw) {
         const now = Date.now();
         const part1 = (raw.part1 || []).map((q, i) => ({
           id: q.id || `p1_ai_${now}_${i}`,
           text: String(q.text || '').trim(),
           options: Array.isArray(q.options) && q.options.length >= 4 ? q.options.slice(0, 4).map(String) : ['A', 'B', 'C', 'D'],
-          answer: Math.min(3, Math.max(0, parseInt(q.answer, 10) || 0)),
+          answer: parsePart1AnswerIndex(q.answerLetter != null ? q.answerLetter : q.answer),
           explain: String(q.explain || '')
         }));
         const part2 = (raw.part2 || []).map((q, i) => ({
@@ -3160,7 +3186,7 @@ ${rawText}`;
           text: String(q.text || '').trim(),
           statements: ['a', 'b', 'c', 'd'].map((k, idx) => {
             const st = (q.statements && q.statements[idx]) || {};
-            return { key: k, text: String(st.text || `Ý ${k}`), answer: Boolean(st.answer) };
+            return { key: k, text: String(st.text || `Ý ${k}`), answer: parseBoolAnswer(st.answer) };
           }),
           explain: String(q.explain || '')
         }));
@@ -4815,6 +4841,60 @@ function goiGeminiChamAnh(imageBlobs) {
           if (e.target.id === 'cancel-edit-q-btn') {
             editingQuestionId = null;
             renderAuthorWorkspace();
+            return;
+          }
+          if (e.target.closest('#ai-solve-p1-only-btn')) {
+            if (!config.geminiApiKey || config.geminiApiKey.trim().length <= 10) {
+              showToast('Hãy dán Gemini API Key vào thanh màu vàng và bấm Lưu Key trước nhé!', 'warning');
+              return;
+            }
+            if (examBank.part1.length === 0) return;
+            showToast('🤖 AI đang phân tích & giải chính xác toàn bộ Phần I...', 'info');
+            const qList = examBank.part1.map((item, i) => `Câu ${i + 1}: ${item.text}\nA. ${item.options[0]}\nB. ${item.options[1]}\nC. ${item.options[2]}\nD. ${item.options[3]}`).join('\n\n');
+            const p1Prompt = `Bạn là giáo viên Vật lí THPT giỏi. Hãy giải chính xác từng câu trắc nghiệm sau. Với mỗi câu, PHẢI giải thích/tính toán trong "explain" TRƯỚC rồi mới chọn "answerLetter" ("A", "B", "C" hoặc "D"). CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "...", "answerLetter": "B"}]}:\n\n${qList}`;
+            const res = await callGeminiJson([{ text: p1Prompt }]);
+            if (res.ok && res.json && Array.isArray(res.json.answers)) {
+              res.json.answers.forEach((a, idx) => {
+                const target = examBank.part1[a.index != null ? a.index : idx];
+                if (target) {
+                  target.answer = parsePart1AnswerIndex(a.answerLetter != null ? a.answerLetter : a.answer);
+                  if (a.explain) target.explain = String(a.explain);
+                }
+              });
+              renderAuthorWorkspace();
+              syncExamToStudents(true, true);
+              showToast(`AI (${res.model}) đã giải chính xác ${examBank.part1.length} câu Phần I!`, 'success');
+            } else {
+              showToast(`Không giải được Phần I (${res.error || 'Lỗi API'}).`, 'error');
+            }
+            return;
+          }
+          if (e.target.closest('#ai-solve-p2-only-btn')) {
+            if (!config.geminiApiKey || config.geminiApiKey.trim().length <= 10) {
+              showToast('Hãy dán Gemini API Key vào thanh màu vàng và bấm Lưu Key trước nhé!', 'warning');
+              return;
+            }
+            if (examBank.part2.length === 0) return;
+            showToast('🤖 AI đang phân tích từng ý Đúng/Sai của Phần II...', 'info');
+            const qList = examBank.part2.map((item, i) => `Câu ${i + 1}: ${item.text}\n` + item.statements.map(st => `${st.key}) ${st.text}`).join('\n')).join('\n\n');
+            const p2Prompt = `Bạn là giáo viên Vật lí THPT giỏi. Hãy giải chi tiết từng ý a, b, c, d của các câu Đúng/Sai sau. PHẢI tính toán và giải thích từng ý trong "explain" TRƯỚC, sau đó mới gán boolean true (Đúng) hoặc false (Sai) cho mỗi ý. CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "...", "a": true, "b": false, "c": true, "d": false}]}:\n\n${qList}`;
+            const res = await callGeminiJson([{ text: p2Prompt }]);
+            if (res.ok && res.json && Array.isArray(res.json.answers)) {
+              res.json.answers.forEach((a, idx) => {
+                const target = examBank.part2[a.index != null ? a.index : idx];
+                if (target && Array.isArray(target.statements)) {
+                  target.statements.forEach(st => {
+                    if (a[st.key] !== undefined) st.answer = parseBoolAnswer(a[st.key]);
+                  });
+                  if (a.explain) target.explain = String(a.explain);
+                }
+              });
+              renderAuthorWorkspace();
+              syncExamToStudents(true, true);
+              showToast(`AI (${res.model}) đã giải chính xác ${examBank.part2.length} câu Phần II!`, 'success');
+            } else {
+              showToast(`Không giải được Phần II (${res.error || 'Lỗi API'}).`, 'error');
+            }
             return;
           }
           if (e.target.closest('#ai-solve-p3-only-btn')) {
