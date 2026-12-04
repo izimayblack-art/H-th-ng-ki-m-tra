@@ -1883,7 +1883,8 @@
             receivedAt: '09:42 · Hôm nay',
             scoreColumn: 'KTTX 1',
             emailSubject: `${config.subjectTag}[KTTX 1][12A6][DE-101] Trần Gia Bảo`,
-            status: 'graded',
+            status: essayRes.pendingEmail ? 'pending_email' : 'graded',
+          pendingEmail: !!essayRes.pendingEmail,
             gradingMode: 'AI Rubric (Mô phỏng)',
             scores: { p1: 2.75, p2: 1.50, p3: 2.00, p4: 3.00, total: 9.25 },
             photos: [{ id: 'ph1', name: 'bai_tu_luan_gia_bao.png', dataUrl: photo1 }],
@@ -3680,11 +3681,12 @@ Biểu điểm:
 
         if (!photos || photos.length === 0) {
           return {
-            mode: 'Không có ảnh đính kèm',
+            mode: 'Chờ gửi Email để hệ thống AI chấm thật',
+            pendingEmail: true,
             score: 0,
-            ocrSummary: 'Email gửi đi không kèm ảnh bài làm tự luận.',
-            items: allRubric.map(r => ({ id: r.id, label: r.label, max: r.points, earned: 0, ok: false })),
-            feedback: 'Chưa nhận được ảnh chụp bài làm Phần IV. Học sinh cần chụp ảnh bài giải và gửi lại qua email để hệ thống chấm điểm.'
+            ocrSummary: 'Chưa gửi email ảnh bài làm Phần IV.',
+            items: allRubric.map(r => ({ id: r.id, label: r.label, max: r.points, earned: 0, ok: false, pending: true })),
+            feedback: 'Em hãy bấm "Mở Gmail soạn sẵn thư", đính kèm ảnh chụp bài làm Phần IV (📎) và gửi về ' + config.teacherEmail + ' để hệ thống tự chấm và gửi email trả điểm.'
           };
         }
 
@@ -3734,28 +3736,14 @@ ${JSON.stringify(allRubric)}
           }
         }
 
-        const isSampleHigh = photos.some(p => p.name.includes('mau_day_du'));
-        const items = allRubric.map((r, idx) => {
-          const ok = isSampleHigh ? true : idx < Math.max(1, allRubric.length - 1);
-          return {
-            id: r.id,
-            label: r.label,
-            max: r.points,
-            earned: ok ? r.points : round2(r.points * 0.5),
-            ok
-          };
-        });
-        const score = round2(items.reduce((s, it) => s + it.earned, 0));
+        // KHÔNG tự bịa/chấm mô phỏng điểm tự luận trên máy học sinh — chờ học sinh gửi email để Apps Script chấm thật qua Gmail!
         return {
-          mode: 'AI Rubric (Mô phỏng)',
-          score,
-          ocrSummary: isSampleHigh
-            ? 'Nhận diện đầy đủ các bước giải tự luận từ ảnh bài làm theo đúng biểu điểm đã soạn.'
-            : `Đã nhận diện ${photos.length} trang ảnh bài làm tự luận và đối chiếu theo ${allRubric.length} tiêu chí biểu điểm.`,
-          items,
-          feedback: isSampleHigh
-            ? 'Bài làm tự luận rất tốt, trình bày khoa học, đúng đơn vị và đầy đủ các bước giải.'
-            : 'Nắm chắc kiến thức cơ bản. Lưu ý trình bày rõ ràng hơn ở bước kết luận cuối cùng.'
+          mode: 'Chờ gửi Email để hệ thống AI chấm thật',
+          pendingEmail: true,
+          score: 0,
+          ocrSummary: 'Hệ thống sẽ chỉ chấm Phần IV sau khi em gửi email đính kèm ảnh bài làm về ' + config.teacherEmail + '.',
+          items: allRubric.map(r => ({ id: r.id, label: r.label, max: r.points, earned: 0, ok: false, pending: true })),
+          feedback: 'Hãy bấm nút "Mở Gmail soạn sẵn thư" bên trên, đính kèm ảnh chụp bài làm (📎) và bấm Gửi về ' + config.teacherEmail + '. Sau 1–2 phút, hệ thống sẽ tự chấm ảnh, cộng tổng điểm 4 phần lên bảng điểm lớp và gửi email phản hồi cho em.'
         };
       }
 
@@ -3832,18 +3820,16 @@ ${JSON.stringify(allRubric)}
         const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' · Hôm nay';
         const emailSubject = getStandardEmailSubject(examState.student);
 
-        setPipelineStepState(1, 'active', `Đang gửi đến ${config.teacherEmail}...`);
-        await new Promise(r => setTimeout(r, 400));
-        setPipelineStepState(1, 'done', `Đã gửi (${examState.answers.p4Photos.length} ảnh đính kèm)`);
-
-        setPipelineStepState(2, 'active', `Đang khớp thẻ ${config.subjectTag}...`);
-        await new Promise(r => setTimeout(r, 400));
-        setPipelineStepState(2, 'done', 'Đã tiếp nhận vào hộp thư tự chấm');
-
-        setPipelineStepState(3, 'active', 'Đang đọc chữ viết tay & đối chiếu biểu điểm...');
+        setPipelineStepState(1, 'done', `Đã chấm Phần I, II, III: ${round2(objResult.p1Score + objResult.p2Score + objResult.p3Score).toFixed(2)}đ`);
+        setPipelineStepState(2, 'active', 'Đang lưu điểm Phần I–III lên Google Sheets...');
         const essayRes = await gradeEssayWithGeminiOrSim(examState.answers.p4Photos);
-        await new Promise(r => setTimeout(r, 350));
-        setPipelineStepState(3, 'done', `Chấm xong: ${essayRes.score.toFixed(2)}/${m.p4Pts.toFixed(1)}đ`);
+        await new Promise(r => setTimeout(r, 250));
+        setPipelineStepState(2, 'done', 'Đã lưu Phần I–III lên máy chủ');
+        if (essayRes.pendingEmail) {
+          setPipelineStepState(3, 'active', `Chờ em gửi ảnh qua Gmail về ${config.teacherEmail}`);
+        } else {
+          setPipelineStepState(3, 'done', `AI chấm xong: ${essayRes.score.toFixed(2)}/${m.p4Pts.toFixed(1)}đ`);
+        }
 
         setPipelineStepState(4, 'active', 'Đang tổng hợp điểm 4 phần...');
         const total = round2(objResult.p1Score + objResult.p2Score + objResult.p3Score + essayRes.score);
@@ -3881,6 +3867,7 @@ ${JSON.stringify(allRubric)}
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 action: 'submit_score',
+                pendingEmail: !!submission.pendingEmail,
                 scoreColumn: submission.scoreColumn,
                 student: submission.student,
                 scores: submission.scores,
@@ -3892,10 +3879,15 @@ ${JSON.stringify(allRubric)}
         }
 
         await new Promise(r => setTimeout(r, 300));
-        setPipelineStepState(4, 'done', `Hoàn tất! Tổng: ${total.toFixed(2)}/${m.totalPts.toFixed(1)}`);
-
-        document.getElementById('pipeline-title').textContent = 'Đã hoàn tất gửi email & tự động chấm bài 4 phần!';
-        document.getElementById('pipeline-subtitle').textContent = `Chế độ chấm Phần IV: ${essayRes.mode} · Đã lưu vào Hộp thư chấm bài.`;
+        if (essayRes.pendingEmail) {
+          setPipelineStepState(4, 'active', 'Sẽ cộng tổng 4 phần & gửi mail trả điểm sau khi nhận ảnh');
+          document.getElementById('pipeline-title').textContent = 'Đã nộp xong Phần I–III! Hãy gửi ảnh Phần IV qua Gmail để hệ thống tự chấm.';
+          document.getElementById('pipeline-subtitle').textContent = `Bấm nút "Mở Gmail soạn sẵn thư" bên dưới → đính kèm ảnh bài làm (📎) → Gửi về ${config.teacherEmail}.`;
+        } else {
+          setPipelineStepState(4, 'done', `Hoàn tất! Tổng: ${total.toFixed(2)}/${m.totalPts.toFixed(1)}`);
+          document.getElementById('pipeline-title').textContent = 'Đã hoàn tất chấm bài 4 phần!';
+          document.getElementById('pipeline-subtitle').textContent = `Chế độ chấm Phần IV: ${essayRes.mode}.`;
+        }
 
         examState.lastSubmission = submission;
         inboxSubmissions.unshift(submission);
@@ -3911,7 +3903,9 @@ ${JSON.stringify(allRubric)}
         const m = getBankMetrics();
         document.getElementById('res-student-title').textContent = `${sub.student.name} · Lớp ${sub.student.className}`;
         document.getElementById('res-meta-line').textContent = `Mã đề ${sub.student.code} · Đã nộp lúc ${sub.receivedAt} · Email: ${sub.student.email}`;
-        document.getElementById('res-total-score').innerHTML = `${sub.scores.total.toFixed(2)} <span class="text-base font-normal text-indigo-200">/ ${m.totalPts.toFixed(1)}</span>`;
+        document.getElementById('res-total-score').innerHTML = sub.pendingEmail
+          ? `${sub.scores.total.toFixed(2)} <span class="text-xs font-normal text-amber-200">(tạm tính P.I–III · chờ chấm TL)</span>`
+          : `${sub.scores.total.toFixed(2)} <span class="text-base font-normal text-indigo-200">/ ${m.totalPts.toFixed(1)}</span>`;
 
         document.getElementById('res-p1-score').textContent = sub.scores.p1.toFixed(2);
         document.getElementById('res-p1-detail').textContent = `${sub.objectiveDetails.p1Correct}/${examState.part1Questions.length} câu đúng (tối đa ${m.p1Pts.toFixed(2)}đ)`;
@@ -3919,7 +3913,7 @@ ${JSON.stringify(allRubric)}
         document.getElementById('res-p2-detail').textContent = `Thang chuẩn BGD (tối đa ${m.p2Pts.toFixed(1)}đ)`;
         document.getElementById('res-p3-score').textContent = sub.scores.p3.toFixed(2);
         document.getElementById('res-p3-detail').textContent = `${sub.objectiveDetails.p3Correct}/${examBank.part3.length} câu đúng (tối đa ${m.p3Pts.toFixed(1)}đ)`;
-        document.getElementById('res-p4-score').textContent = sub.scores.p4.toFixed(2);
+        document.getElementById('res-p4-score').textContent = sub.pendingEmail ? 'Chờ mail' : sub.scores.p4.toFixed(2);
         document.getElementById('res-p4-detail').textContent = `${sub.gradingMode} (tối đa ${m.p4Pts.toFixed(1)}đ)`;
 
         const essayContainer = document.getElementById('res-essay-report');
@@ -4275,7 +4269,7 @@ function doPost(e) {
   logSheet.appendRow([new Date(), stuEmail, stuName, stuClass, scoreCol, p1, p2, p3, p4, total]);
 
   // 2) Nếu đã có điểm tự luận (hoặc đã chấm xong 4 phần), ghi tổng điểm lên Trang tính của lớp (12A6, 12A7, 11A11, 11A6)
-  if (p4 > 0 || total > 0) {
+  if (!data.pendingEmail && (p4 > 0 || total > 0)) {
     ghiTongDiemVaoTrangTinhLop(ss, stuClass, stuName, stuEmail, scoreCol, total);
   }
   return ContentService.createTextOutput(JSON.stringify({ status: 'saved', total: total })).setMimeType(ContentService.MimeType.JSON);
