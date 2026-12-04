@@ -2892,19 +2892,10 @@
             try {
               const prompt = `Bạn là giáo viên Vật lí THPT. Hãy tạo 1 ĐỀ TƯƠNG ĐƯƠNG (Mã đề ${code}) từ đề gốc JSON bên dưới: giữ nguyên cấu trúc 4 phần và mức độ khó, ĐỔI SỐ LIỆU bài tập tính toán, tính lại đáp án chính xác tuyệt đối, cập nhật lời giải và biểu điểm Phần IV theo số liệu mới, đảo thứ tự phương án A/B/C/D. CHỈ trả về JSON đúng cấu trúc:
 ${JSON.stringify(examBank)}`;
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(config.geminiApiKey.trim())}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-              });
-              if (res.ok) {
-                const data = await res.json();
-                const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const m = txt.match(/\{[\s\S]*\}/);
-                if (m) {
-                  newVariants[code] = normalizeImportedBank(JSON.parse(m[0]));
-                  continue;
-                }
+              const aiRes = await callGeminiJson([{ text: prompt }]);
+              if (aiRes.ok && aiRes.json) {
+                newVariants[code] = normalizeImportedBank(aiRes.json);
+                continue;
               }
             } catch (e) { /* fallback to exact engine */ }
           }
@@ -2971,45 +2962,90 @@ ${JSON.stringify(examBank)}`;
         document.getElementById('variant-preview-modal').classList.remove('hidden');
       }
 
+      let cachedWorkingGeminiModel = null;
+
+      async function discoverLiveGeminiModels(key) {
+        try {
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+            headers: { 'x-goog-api-key': key }
+          });
+          if (!res.ok) return [];
+          const data = await res.json();
+          const list = (data.models || [])
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => String(m.name || '').replace(/^models\//, ''))
+            .filter(name => name && !/tts|image|embedding|live|aqa|vision-only/i.test(name));
+          // Ưu tiên các bản flash mới nhất
+          const flashModels = list.filter(n => /flash/i.test(n)).reverse();
+          const otherModels = list.filter(n => !/flash/i.test(n)).reverse();
+          return [...flashModels, ...otherModels].slice(0, 5);
+        } catch (e) {
+          return [];
+        }
+      }
+
       async function callGeminiJson(parts) {
         const key = (config.geminiApiKey || '').trim();
         if (key.length <= 10) return { ok: false, error: 'Chưa nhập Gemini API Key' };
-        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-        let lastErr = 'Không kết nối được';
-        for (const model of models) {
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': key
-              },
-              body: JSON.stringify({
-                contents: [{ parts }],
-                generationConfig: {
-                  responseMimeType: 'application/json',
-                  temperature: 0.1
-                }
-              })
-            });
-            if (res.ok) {
-              const data = await res.json();
-              const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const m = txt.match(/\{[\s\S]*\}/);
-              if (m) {
-                return { ok: true, model, json: JSON.parse(m[0]) };
+
+        const tryModel = async (model) => {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key
+            },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.1
               }
-              lastErr = 'Phản hồi JSON không hợp lệ';
-            } else {
-              let detail = '';
-              try {
-                const errJson = await res.json();
-                detail = errJson?.error?.message || '';
-              } catch (e) {}
-              lastErr = `HTTP ${res.status}${detail ? ': ' + detail.slice(0, 80) : ''}`;
-              if (res.status === 400 || res.status === 403) break;
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (m) {
+              cachedWorkingGeminiModel = model;
+              return { ok: true, model, json: JSON.parse(m[0]) };
             }
+            return { ok: false, status: 200, error: 'Phản hồi JSON không hợp lệ' };
+          }
+          let detail = '';
+          try {
+            const errJson = await res.json();
+            detail = errJson?.error?.message || '';
+          } catch (e) {}
+          return { ok: false, status: res.status, error: `HTTP ${res.status}${detail ? ': ' + detail.slice(0, 90) : ''}` };
+        };
+
+        const initialModels = cachedWorkingGeminiModel
+          ? [cachedWorkingGeminiModel]
+          : ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+
+        let lastErr = 'Không kết nối được';
+        for (const model of initialModels) {
+          try {
+            const r = await tryModel(model);
+            if (r.ok) return r;
+            lastErr = r.error;
+            if (r.status === 401 || r.status === 403) return { ok: false, error: lastErr };
+          } catch (e) {
+            lastErr = e.message || 'Lỗi mạng';
+          }
+        }
+
+        // Nếu danh sách mặc định đều trả về 404/lỗi -> Tự động tra cứu model đang hoạt động cho API key này!
+        const liveModels = await discoverLiveGeminiModels(key);
+        for (const model of liveModels) {
+          if (initialModels.includes(model)) continue;
+          try {
+            const r = await tryModel(model);
+            if (r.ok) return r;
+            lastErr = r.error;
           } catch (e) {
             lastErr = e.message || 'Lỗi mạng';
           }
@@ -3624,18 +3660,10 @@ ${JSON.stringify(allRubric)}
               }
             });
 
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(config.geminiApiKey.trim())}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contents: [{ parts }] })
-            });
-
-            if (res.ok) {
-              const data = await res.json();
-              const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const jsonMatch = txt.match(/\{[\s\S]*\}/);
-              if (jsonMatch) {
-                const parsed = JSON.parse(jsonMatch[0]);
+            const aiRes = await callGeminiJson(parts);
+            if (aiRes.ok && aiRes.json) {
+              {
+                const parsed = aiRes.json;
                 const items = allRubric.map(r => {
                   const found = (parsed.items || []).find(it => it.id === r.id);
                   const earned = found ? Math.min(r.points, Math.max(0, Number(found.earned) || 0)) : 0;
@@ -4273,7 +4301,7 @@ function tuDongChamBaiTuLuanQuaMail() {
 }
 
 function goiGeminiChamAnh(imageBlobs) {
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + GEMINI_API_KEY;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + GEMINI_API_KEY;
   const parts = [{
     text: 'Chấm bài tự luận Vật lí trong ảnh theo biểu điểm sau và CHỈ trả về JSON hợp lệ { "totalScore": number, "breakdown": string, "feedback": string }: ' + RUBRIC_TEXT
   }];
