@@ -191,12 +191,14 @@
               </div>
               <div>
                 <label for="stu-class" class="block text-sm font-medium text-slate-700 mb-1">Lớp <span class="text-rose-500">*</span> <span id="start-score-col-badge" class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold">KTTX 1</span></label>
-                <select id="stu-class" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none bg-white">
-                  <option value="12A6">12A6</option>
-                  <option value="12A7">12A7</option>
-                  <option value="11A11">11A11</option>
-                  <option value="11A6">11A6</option>
-                </select>
+                <input type="text" id="stu-class" list="class-suggestions" required placeholder="VD: 12A6, 12A7, 11A5, 11A6 hoặc lớp khác..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none bg-white">
+                <datalist id="class-suggestions">
+                  <option value="12A6"></option>
+                  <option value="12A7"></option>
+                  <option value="11A5"></option>
+                  <option value="11A6"></option>
+                  <option value="11A11"></option>
+                </datalist>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -728,7 +730,7 @@
               <i data-lucide="table" class="w-4 h-4 text-emerald-600"></i>
               Bảng điểm Trang tính theo Lớp (Tự động cộng tổng 4 phần sau khi chấm tự luận)
             </h3>
-            <p class="text-xs text-slate-500 mt-0.5">Phân tách tự động theo các lớp 12A6, 12A7, 11A11, 11A6 và cột Kiểm tra thường xuyên 1, 2, 3, 4.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Tự động phân tách &amp; thống kê theo mọi lớp học sinh nhập (12A6, 12A7, 11A5, 11A6 và các lớp khác) theo cột KTTX 1, 2, 3, 4.</p>
           </div>
           <div class="flex flex-wrap gap-1.5" id="sheet-class-tabs">
             <button type="button" data-sheet-class="ALL" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm">Tất cả</button>
@@ -4227,12 +4229,19 @@ ${JSON.stringify(allRubric)}
       function renderClassScoreboard() {
         const tbody = document.getElementById('sheet-scoreboard-body');
         if (!tbody) return;
-        document.querySelectorAll('.sheet-class-tab').forEach(btn => {
-          const act = btn.dataset.sheetClass === activeSheetClass;
-          btn.className = act
-            ? 'sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm'
-            : 'sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
-        });
+        const tabsWrap = document.getElementById('sheet-class-tabs');
+        if (tabsWrap) {
+          const baseClasses = ['12A6', '12A7', '11A5', '11A6', '11A11'];
+          const dynamicClasses = Array.from(new Set([
+            ...baseClasses,
+            ...inboxSubmissions.map(sub => (sub.student.className || '').trim().toUpperCase()).filter(Boolean)
+          ]));
+          tabsWrap.innerHTML = ['ALL', ...dynamicClasses].map(cls => {
+            const act = cls === activeSheetClass;
+            const label = cls === 'ALL' ? 'Tất cả' : cls;
+            return `<button type="button" data-sheet-class="${escapeHtml(cls)}" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold ${act ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}">${escapeHtml(label)}</button>`;
+          }).join('');
+        }
         const rows = buildAggregatedClassRows(activeSheetClass);
         if (rows.length === 0) {
           tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-slate-400">Chưa có học sinh nào của lớp này hoàn thành bài thi.</td></tr>`;
@@ -4457,8 +4466,7 @@ function doPost(e) {
 
 // Ghi tổng điểm vào đúng sheet của lớp (12A6, 12A7, 11A11, 11A6) và đúng cột KTTX 1, 2, 3, 4
 function ghiTongDiemVaoTrangTinhLop(ss, className, studentName, studentEmail, scoreCol, totalScore) {
-  const validClasses = ['12A6', '12A7', '11A11', '11A6'];
-  const sheetName = validClasses.indexOf(className) >= 0 ? className : '12A6';
+  const sheetName = String(className || 'Khac').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'Khac';
   let sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['STT', 'Họ và tên', 'Lớp', 'Email', 'KTTX 1', 'KTTX 2', 'KTTX 3', 'KTTX 4', 'Điểm TB', 'Cập nhật']);
@@ -4510,8 +4518,8 @@ function tuDongChamBaiTuLuanQuaMail() {
     const senderRaw = msg.getFrom();
     const emailMatch = senderRaw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     const stuEmail = emailMatch ? emailMatch[0].toLowerCase() : senderRaw.toLowerCase();
-    const clsMatch = subj.match(/\[(12A6|12A7|11A11|11A6)\]/i);
-    const stuClass = clsMatch ? clsMatch[1].toUpperCase() : '12A6';
+    const clsMatch = subj.match(/\[KTTX\s*[1-4]\]\[([A-Z0-9_-]+)\]/i) || subj.match(/\[(1[0-2][A-Z]\d+)\]/i);
+    const stuClass = clsMatch ? clsMatch[1].toUpperCase() : 'Khac';
     const colMatch = subj.match(/\[(KTTX\s*[1-4])\]/i);
     const scoreCol = colMatch ? colMatch[1].toUpperCase().replace(/\s+/, ' ') : 'KTTX 1';
 
@@ -4711,7 +4719,7 @@ function goiGeminiChamAnh(imageBlobs) {
           const chosenCode = String(101 + randIdx);
           const student = {
             name: document.getElementById('stu-name').value.trim(),
-            className: document.getElementById('stu-class').value.trim(),
+            className: document.getElementById('stu-class').value.trim().toUpperCase().replace(/\s+/g, ''),
             email: document.getElementById('stu-email').value.trim(),
             code: chosenCode
           };
