@@ -582,9 +582,9 @@
             </div>
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div class="bg-white p-2 rounded-lg border border-indigo-200">
-                <label for="author-p1-point" class="block font-semibold text-indigo-700 mb-1">Phần I (đ/câu)</label>
+                <label for="author-p1-point" class="block font-semibold text-indigo-700 mb-1">Phần I (đ/câu · số hoặc phân số)</label>
                 <div class="flex items-center gap-1.5">
-                  <input type="number" id="author-p1-point" step="0.05" min="0" max="5" value="0.25" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                  <input type="text" id="author-p1-point" value="0.25" placeholder="VD: 0.25 hoặc 1/3" class="w-full px-2 py-1 rounded-md border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500">
                   <span id="sub-pts-p1" class="text-[11px] text-slate-500 shrink-0">=3,0đ</span>
                 </div>
               </div>
@@ -1051,6 +1051,7 @@
         examCodeCount: 8,
         scoreColumn: 'KTTX 1',
         p1PointPerQ: 0.25,
+        p1PointExpr: '0.25',
         p2Mode: 'bgd',
         p2PointPerItem: 0.25,
         p3PointPerQ: 0.5,
@@ -1681,7 +1682,7 @@
       }
 
       function getBankMetrics() {
-        const p1W = Number(config.p1PointPerQ);
+        const p1W = parsePointValue(config.p1PointExpr != null ? config.p1PointExpr : config.p1PointPerQ, 0.25);
         const p2ItemW = Number(config.p2PointPerItem);
         const p3W = Number(config.p3PointPerQ);
         const p1Pts = round2(examBank.part1.length * (isNaN(p1W) ? 0.25 : p1W));
@@ -1738,6 +1739,7 @@
                 examCodeCount: config.examCodeCount || 8,
                 scoreColumn: config.scoreColumn || 'KTTX 1',
                 p1PointPerQ: config.p1PointPerQ,
+                p1PointExpr: config.p1PointExpr || String(config.p1PointPerQ),
                 p2Mode: config.p2Mode,
                 p2PointPerItem: config.p2PointPerItem,
                 p3PointPerQ: config.p3PointPerQ,
@@ -1873,6 +1875,7 @@
                   examCodeCount: data.examCodeCount || config.examCodeCount || 8,
                   scoreColumn: data.scoreColumn || config.scoreColumn || 'KTTX 1',
                   p1PointPerQ: data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ,
+                  p1PointExpr: data.p1PointExpr || String(data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ),
                   p2Mode: data.p2Mode || config.p2Mode || 'bgd',
                   p2PointPerItem: data.p2PointPerItem != null ? data.p2PointPerItem : config.p2PointPerItem,
                   p3PointPerQ: data.p3PointPerQ != null ? data.p3PointPerQ : config.p3PointPerQ
@@ -2104,6 +2107,21 @@
 
       function round2(n) {
         return Math.round(n * 100) / 100;
+      }
+
+      function parsePointValue(expr, fallback = 0.25) {
+        if (typeof expr === 'number' && isFinite(expr) && expr >= 0) return expr;
+        const raw = String(expr == null ? '' : expr).trim().replace(/,/g, '.');
+        if (!raw) return fallback;
+        const frac = raw.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+        if (frac) {
+          const num = parseFloat(frac[1]);
+          const den = parseFloat(frac[2]);
+          if (den > 0 && isFinite(num / den)) return num / den;
+          return fallback;
+        }
+        const val = parseFloat(raw);
+        return (!isNaN(val) && isFinite(val) && val >= 0) ? val : fallback;
       }
 
       function copyTextToClipboard(text, successMsg) {
@@ -2339,7 +2357,7 @@
         const m = getBankMetrics();
         let html = `
           <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-sm text-indigo-900">
-            <strong>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${m.p1Pts.toFixed(2).replace('.', ',')} điểm).</strong> Thí sinh trả lời ${examState.part1Questions.length} câu hỏi (${config.p1PointPerQ} điểm/câu).
+            <strong>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${m.p1Pts.toFixed(2).replace('.', ',')} điểm).</strong> Thí sinh trả lời ${examState.part1Questions.length} câu hỏi (${escapeHtml(config.p1PointExpr || config.p1PointPerQ)} điểm/câu).
           </div>
         `;
         if (examState.part1Questions.length === 0) {
@@ -2665,7 +2683,7 @@
         document.getElementById('author-score-col').value = config.scoreColumn || 'KTTX 1';
         document.getElementById('author-exam-duration').value = config.durationMinutes;
         document.getElementById('author-code-count').value = config.examCodeCount || 8;
-        document.getElementById('author-p1-point').value = config.p1PointPerQ;
+        document.getElementById('author-p1-point').value = config.p1PointExpr || config.p1PointPerQ;
         document.getElementById('author-p2-item-point').value = config.p2PointPerItem != null ? config.p2PointPerItem : 0.25;
         document.getElementById('author-p2-mode').value = config.p2Mode || 'bgd';
         document.getElementById('author-p3-point').value = config.p3PointPerQ != null ? config.p3PointPerQ : 0.5;
@@ -3800,7 +3818,7 @@ Biểu điểm:
       // 9. GRADING ENGINE (PART I, II, III + EMAIL AI PART IV)
       // ============================================================
       function gradeObjectiveParts() {
-        const p1Weight = Number(config.p1PointPerQ) || 0.25;
+        const p1Weight = parsePointValue(config.p1PointExpr != null ? config.p1PointExpr : config.p1PointPerQ, 0.25);
         let p1Correct = 0;
         const p1Details = examState.part1Questions.map((q, idx) => {
           const chosen = examState.answers.p1[q.id];
@@ -5045,8 +5063,14 @@ function goiGeminiChamAnh(imageBlobs) {
           else syncConfigAndBankToUI();
         });
         document.getElementById('author-p1-point').addEventListener('change', e => {
-          const v = Math.max(0, parseFloat(e.target.value) || 0);
-          saveConfig({ p1PointPerQ: v });
+          const expr = e.target.value.trim();
+          const v = parsePointValue(expr, -1);
+          if (v < 0) {
+            showToast('Định dạng điểm Phần I chưa hợp lệ (nhập số thập phân như 0.25 hoặc phân số như 1/3, 4/15).', 'warning');
+            e.target.value = config.p1PointExpr || config.p1PointPerQ;
+            return;
+          }
+          saveConfig({ p1PointPerQ: v, p1PointExpr: expr });
           renderAuthorWorkspace();
           if (config.autoSync) syncExamToStudents(false, false);
           else syncConfigAndBankToUI();
