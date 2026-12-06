@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     :root {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -53,6 +54,47 @@
     .orbit-spin {
       animation: orbitSpin 1.1s linear infinite;
     }
+      .math-eq {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic;
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      padding: 0 2px;
+      color: #0f172a;
+    }
+    .math-eq .math-rm { font-style: normal; }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.88em;
+      line-height: 1.05;
+    }
+    .math-frac .math-num {
+      border-bottom: 1px solid currentColor;
+      padding: 0 3px 1px;
+    }
+    .math-frac .math-den {
+      padding: 1px 3px 0;
+    }
+    .math-sqrt {
+      display: inline-flex;
+      align-items: center;
+      margin: 0 1px;
+    }
+    .math-sqrt .math-rad-sign {
+      font-style: normal;
+      font-size: 1.05em;
+      line-height: 1;
+    }
+    .math-sqrt .math-rad-body {
+      border-top: 1px solid currentColor;
+      padding: 0 2px;
+      margin-left: -1px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -80,10 +122,9 @@
           <i data-lucide="folder-plus" class="w-4 h-4"></i>
           <span>Soạn đề &amp; Đồng bộ</span>
         </button>
-        <button type="button" data-tab="inbox" class="nav-tab teacher-only-ctrl hidden px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
-          <i data-lucide="mail-check" class="w-4 h-4"></i>
-          <span>Hộp thư &amp; Chấm tự luận</span>
-          <span id="inbox-badge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-100 text-indigo-700">2</span>
+        <button type="button" data-tab="shuffle" class="nav-tab teacher-only-ctrl hidden px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="shuffle" class="w-4 h-4"></i>
+          <span>Trộn đề &amp; Xuất Word</span>
         </button>
         <button type="button" data-tab="config" class="nav-tab teacher-only-ctrl hidden px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
           <i data-lucide="settings" class="w-4 h-4"></i>
@@ -115,9 +156,8 @@
       <button type="button" data-tab="author" class="mobile-nav-tab teacher-only-ctrl hidden w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-600">
         <i data-lucide="folder-plus" class="w-4 h-4"></i> Soạn đề &amp; Đồng bộ
       </button>
-      <button type="button" data-tab="inbox" class="mobile-nav-tab teacher-only-ctrl hidden w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between text-slate-600">
-        <span class="flex items-center gap-2"><i data-lucide="mail-check" class="w-4 h-4"></i> Hộp thư chấm tự luận</span>
-        <span id="mobile-inbox-badge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700">2</span>
+      <button type="button" data-tab="shuffle" class="mobile-nav-tab teacher-only-ctrl hidden w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-600">
+        <i data-lucide="shuffle" class="w-4 h-4"></i> Trộn đề &amp; Xuất Word (.docx)
       </button>
       <button type="button" data-tab="config" class="mobile-nav-tab teacher-only-ctrl hidden w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-600">
         <i data-lucide="settings" class="w-4 h-4"></i> Cấu hình &amp; Apps Script
@@ -175,7 +215,7 @@
               <div class="text-sm font-bold text-slate-800 mt-0.5">Trả lời ngắn</div>
               <div class="text-xs text-slate-500 mt-1" id="overview-p3-meta">4 câu · 2,0 điểm</div>
             </div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
+            <div id="overview-p4-card" class="bg-white p-3 rounded-xl border border-slate-200">
               <div class="text-xs font-semibold text-rose-600 uppercase">Phần IV</div>
               <div class="text-sm font-bold text-slate-800 mt-0.5">Tự luận (Ảnh)</div>
               <div class="text-xs text-slate-500 mt-1" id="overview-p4-meta">2 câu · 3,0 điểm</div>
@@ -219,7 +259,7 @@
               </div>
             </div>
 
-            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 flex gap-2.5">
+            <div id="start-p4-info-banner" class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 flex gap-2.5">
               <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
               <div>
                 <strong>Quy trình phần IV (Tự luận):</strong> Làm bài ra giấy, chụp ảnh rõ nét, đính kèm trong mục Phần IV và gửi về email giáo viên (<span id="start-teacher-email" class="font-semibold underline">izimayblack@gmail.com</span>). Ngay khi nhận được email, hệ thống tự động đọc ảnh và chấm điểm theo biểu điểm chi tiết.
@@ -281,7 +321,7 @@
           <button type="button" data-part="3" class="part-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
             Phần III: Trả lời ngắn <span class="ml-1 opacity-70 text-xs" id="part3-count">(0/4)</span>
           </button>
-          <button type="button" data-part="4" class="part-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+          <button type="button" id="part-4-tab-btn" data-part="4" class="part-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
             Phần IV: Tự luận (Chụp ảnh &amp; Email) <span class="ml-1 opacity-70 text-xs" id="part4-count">(Chưa có ảnh)</span>
           </button>
         </div>
@@ -329,7 +369,7 @@
                 <div class="font-semibold text-slate-500 mb-1.5" id="nav-label-3">Phần III · Trả lời ngắn</div>
                 <div id="nav-grid-3" class="grid grid-cols-6 gap-1.5"></div>
               </div>
-              <div>
+              <div id="nav-block-4">
                 <div class="font-semibold text-slate-500 mb-1.5" id="nav-label-4">Phần IV · Tự luận</div>
                 <div id="nav-grid-4" class="grid grid-cols-6 gap-1.5"></div>
               </div>
@@ -417,9 +457,6 @@
 
             <div class="p-4 flex flex-wrap items-center justify-between gap-3 bg-white">
               <div class="flex flex-wrap gap-2">
-                <button type="button" id="view-in-inbox-btn" class="teacher-only-ctrl hidden px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-sm font-semibold flex items-center gap-1.5 transition">
-                  <i data-lucide="mail-open" class="w-4 h-4"></i> Xem email trong Hộp thư chấm bài
-                </button>
                 <a id="open-mailto-after-btn" href="https://mail.google.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-sm transition">
                   <i data-lucide="mail" class="w-4 h-4"></i> Mở Gmail gửi ảnh Tự luận ngay
                 </a>
@@ -647,19 +684,29 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
-              Sinh nhiều đề tương tự gắn với từng Mã đề (101, 102, 103...)
+              <i data-lucide="shuffle" class="w-4 h-4 text-indigo-600"></i>
+              Trộn Đề Gốc &amp; Sinh Mã Đề (Hỗ trợ đề 3 phần hoặc 4 phần)
             </h3>
-            <p class="text-xs text-slate-500 mt-0.5">Từ đề gốc đang soạn, hệ thống tự động tạo bộ đề tương đương (đổi số liệu, đảo câu/ý, tính lại đáp án &amp; biểu điểm) và gán riêng cho từng mã đề khi học sinh vào thi.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Trộn câu hỏi &amp; đảo đáp án A/B/C/D (giữ nguyên nội dung gốc, tự giữ đúng đáp án gạch chân) hoặc sinh đề tương tự đổi số liệu gắn cho từng mã đề 101, 102, 103...</p>
+            <label class="inline-flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-emerald-800 cursor-pointer select-none">
+              <input type="checkbox" id="auto-shuffle-on-upload" checked class="w-3.5 h-3.5 accent-emerald-600 rounded">
+              <span>Tự động trộn ngay thành các mã đề mỗi khi đưa đề gốc lên</span>
+            </label>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <label for="variant-gen-count" class="text-xs font-semibold text-slate-600">Số mã đề sinh:</label>
-            <input type="number" id="variant-gen-count" min="2" max="20" value="4" class="w-16 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500">
+            <label for="variant-gen-count" class="text-xs font-semibold text-slate-600">Số mã đề:</label>
+            <input type="number" id="variant-gen-count" min="2" max="24" value="4" class="w-16 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="button" id="shuffle-codes-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Trộn đề ra các mã đề
+            </button>
             <button type="button" id="generate-variants-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sinh bộ đề tương tự
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sinh đề tương tự (Đổi số)
+            </button>
+            <button type="button" id="view-answer-key-table-btn" class="hidden px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition">
+              Bảng đáp án mã đề
             </button>
             <button type="button" id="clear-variants-btn" class="hidden px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-medium transition">
-              Xóa bộ biến thể
+              Xóa bộ mã đề
             </button>
           </div>
         </div>
@@ -704,79 +751,138 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 3: HỘP THƯ & CHẤM TỰ LUẬN (EMAIL AUTO-GRADING INBOX)  -->
+    <!-- TAB 3: TRỘN ĐỀ & XUẤT FILE WORD (.DOCX)                   -->
     <!-- ========================================================= -->
-    <section id="view-inbox" class="hidden space-y-5 animate-fade-in">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Hộp thư nhận bài Tự luận &amp; Chấm tự động</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Tự động bắt email có tiêu đề <code class="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-mono">[TU-LUAN]</code>, đọc ảnh bài làm và chấm theo biểu điểm.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="simulate-incoming-email-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
-            <i data-lucide="mail-plus" class="w-4 h-4"></i> Mô phỏng HS mới gửi mail
-          </button>
-          <button type="button" id="export-csv-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
-            <i data-lucide="download" class="w-4 h-4"></i> Xuất bảng điểm CSV
-          </button>
-        </div>
-      </div>
-
-      <!-- Bảng điểm Trang tính theo lớp (12A6, 12A7, 11A11, 11A6 · KTTX 1, 2, 3, 4) -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+    <section id="view-shuffle" class="hidden space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <i data-lucide="table" class="w-4 h-4 text-emerald-600"></i>
-              Bảng điểm Trang tính theo Lớp (Tự động cộng tổng 4 phần sau khi chấm tự luận)
-            </h3>
-            <p class="text-xs text-slate-500 mt-0.5">Tự động phân tách &amp; thống kê theo mọi lớp học sinh nhập (12A6, 12A7, 11A5, 11A6 và các lớp khác) theo cột KTTX 1, 2, 3, 4.</p>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="shuffle" class="w-5 h-5 text-indigo-600"></i>
+              Trộn Đề Kiểm Tra &amp; Xuất File Word (.docx)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Hỗ trợ đề 3 phần hoặc 4 phần · Giữ nguyên đáp án gạch chân · Trộn thành nhiều mã đề và xuất ra file Word (.docx) chuẩn in ấn.</p>
           </div>
-          <div class="flex flex-wrap gap-1.5" id="sheet-class-tabs">
-            <button type="button" data-sheet-class="ALL" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm">Tất cả</button>
-            <button type="button" data-sheet-class="12A6" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">12A6</button>
-            <button type="button" data-sheet-class="12A7" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">12A7</button>
-            <button type="button" data-sheet-class="11A11" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">11A11</button>
-            <button type="button" data-sheet-class="11A6" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">11A6</button>
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>Tải file Word (.docx) đề gốc</span>
+              <input type="file" id="shuffle-upload-docx-input" accept=".docx,.txt,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+            </label>
           </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200 text-xs uppercase">
-                <th class="py-2.5 px-3 font-bold">STT</th>
-                <th class="py-2.5 px-3 font-bold">Họ và tên</th>
-                <th class="py-2.5 px-3 font-bold">Lớp</th>
-                <th class="py-2.5 px-3 font-bold text-center">KTTX 1</th>
-                <th class="py-2.5 px-3 font-bold text-center">KTTX 2</th>
-                <th class="py-2.5 px-3 font-bold text-center">KTTX 3</th>
-                <th class="py-2.5 px-3 font-bold text-center">KTTX 4</th>
-                <th class="py-2.5 px-3 font-bold text-center text-indigo-700">Điểm TB</th>
-              </tr>
-            </thead>
-            <tbody id="sheet-scoreboard-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Inbox Split View -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- Left: Email List -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-3.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Email bài thi đã nhận</span>
-            <span class="text-xs text-slate-500" id="inbox-count-label">2 bài</span>
-          </div>
-          <div id="inbox-list" class="divide-y divide-slate-100 max-h-[640px] overflow-y-auto custom-scroll"></div>
         </div>
 
-        <!-- Right: Email Detail & Auto-Grader Inspector -->
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 min-h-[480px]" id="inbox-detail-panel">
-          <div class="text-center py-16 text-slate-400">
-            <i data-lucide="mail-search" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
-            <p class="text-sm">Chọn một email học sinh ở danh sách bên trái để xem ảnh bài làm và kết quả tự chấm.</p>
+        <!-- Shuffle Configuration Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <div class="md:col-span-5 space-y-3">
+            <div>
+              <label for="shuf-header-school" class="block text-xs font-semibold text-slate-700 mb-1">Tiêu đề Trường / Sở trên file Word</label>
+              <input type="text" id="shuf-header-school" value="TRƯỜNG THPT VÕ THỊ SÁU · TỔ VẬT LÍ – CÔNG NGHỆ" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label for="shuf-header-exam" class="block text-xs font-semibold text-slate-700 mb-1">Tên kỳ kiểm tra trên file Word</label>
+              <input type="text" id="shuf-header-exam" value="ĐỀ KIỂM TRA MÔN VẬT LÝ" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+
+          <div class="md:col-span-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="shuf-start-code" class="block text-xs font-semibold text-slate-700 mb-1">Mã đề bắt đầu</label>
+                <input type="number" id="shuf-start-code" min="100" max="900" value="101" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label for="shuf-count" class="block text-xs font-semibold text-slate-700 mb-1">Số lượng mã đề</label>
+                <input type="number" id="shuf-count" min="2" max="24" value="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+            <div class="space-y-1.5 text-xs text-slate-700 pt-0.5">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="shuf-opt-p1" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                <span>Đảo câu &amp; đáp án A/B/C/D (Phần I)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="shuf-opt-p2" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                <span>Đảo câu &amp; ý a/b/c/d (Phần II)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="shuf-opt-p3" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                <span>Đảo thứ tự câu (Phần III)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="md:col-span-3 flex flex-col justify-between gap-2.5">
+            <div id="shuf-source-summary" class="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 leading-relaxed">
+              Đề gốc hiện tại: <strong>20 câu</strong> (4 phần)
+            </div>
+            <button type="button" id="run-shuffle-tab-btn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition">
+              <i data-lucide="shuffle" class="w-4 h-4"></i> Trộn đề ngay
+            </button>
           </div>
         </div>
+
+        <!-- Source Exam Preview & Inline Editor Panel -->
+        <div id="shuf-source-review-card" class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-search" class="w-4 h-4 text-indigo-600"></i>
+              <h3 class="text-sm font-bold text-slate-900">Xem trước &amp; Chỉnh sửa Đề gốc trước khi trộn</h3>
+              <span id="shuf-review-status-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Hợp lệ</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="shuf-filter-issues-btn" class="hidden px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">⚠ Chỉ xem câu cần sửa</button>
+              <button type="button" id="shuf-add-q-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold flex items-center gap-1 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm câu
+              </button>
+              <button type="button" id="shuf-toggle-review-btn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold transition">Thu gọn</button>
+            </div>
+          </div>
+
+          <div id="shuf-review-body" class="p-4 space-y-3">
+            <!-- Diagnostic Alert Banner (shown when MathType formulas or missing options detected) -->
+            <div id="shuf-issue-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2 leading-relaxed">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <div id="shuf-issue-banner-text"></div>
+            </div>
+
+            <!-- Part Filter Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="shuf-review-part-tabs" class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" data-shuf-part="all" class="px-3 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white">Tất cả</button>
+                <button type="button" data-shuf-part="1" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Phần I</button>
+                <button type="button" data-shuf-part="2" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Phần II</button>
+                <button type="button" data-shuf-part="3" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Phần III</button>
+                <button type="button" data-shuf-part="4" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Phần IV</button>
+              </div>
+              <span class="text-[11px] text-slate-400">Bấm <strong>Sửa</strong> trên bất kỳ câu nào để chỉnh đề, công thức hoặc đáp án</span>
+            </div>
+
+            <!-- Scrollable Question Preview & Inline Editor List -->
+            <div id="shuf-preview-editor-list" class="max-h-[460px] overflow-y-auto custom-scroll space-y-2.5 pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Export DOCX Action Bar -->
+        <div id="shuf-export-bar" class="hidden p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm font-semibold text-indigo-900" id="shuf-result-summary">
+            Đã trộn thành công 4 mã đề (101 – 104) và tự động đồng bộ cho học sinh thi online!
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="export-all-docx-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i> Xuất TẤT CẢ mã đề + Đáp án (.docx)
+            </button>
+            <button type="button" id="export-key-docx-btn" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="check-square" class="w-4 h-4"></i> Xuất riêng Đáp án (.docx)
+            </button>
+            <button type="button" id="shuf-view-keys-btn" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="table" class="w-4 h-4"></i> Xem bảng đáp án
+            </button>
+          </div>
+        </div>
+
+        <!-- Generated Exam Codes Grid (Download individual .docx or Preview) -->
+        <div id="shuf-codes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
     </section>
 
@@ -1013,6 +1119,87 @@
       </div>
       <div id="loading-overlay-steps" class="text-left text-xs space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600">
         <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span><span>Đang kết nối dữ liệu đề thi...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equation Editor Modal (Soạn công thức Vật lí chuẩn Word Equation) -->
+  <div id="equation-editor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-3.5 bg-indigo-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-white/15 font-serif italic font-bold text-sm">fx</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">Công cụ gõ công thức Equation</h3>
+            <p class="text-[11px] text-indigo-200">Tự động hiển thị đẹp trên web &amp; xuất thành Equation chuẩn trong file Word (.docx)</p>
+          </div>
+        </div>
+        <button type="button" id="close-eq-modal-btn" class="p-1.5 rounded-lg hover:bg-white/15">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <!-- Live Preview -->
+        <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 min-h-[68px] flex flex-col items-center justify-center">
+          <div class="text-[10px] uppercase tracking-wider font-semibold text-indigo-500 mb-1">Xem trước công thức</div>
+          <div id="eq-live-preview" class="text-lg sm:text-xl text-slate-900 text-center"></div>
+        </div>
+
+        <!-- Structure Templates -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Cấu trúc công thức (bấm để chèn)</div>
+          <div id="eq-templates-bar" class="flex flex-wrap gap-1.5">
+            <button type="button" data-eq-tpl="\frac{a}{b}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">Phân số a/b</button>
+            <button type="button" data-eq-tpl="\sqrt{x}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">Căn √x</button>
+            <button type="button" data-eq-tpl="x^{2}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">Lũy thừa xⁿ</button>
+            <button type="button" data-eq-tpl="x_{1}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">Chỉ số x₁</button>
+            <button type="button" data-eq-tpl="x_{1}^{2}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">x₁²</button>
+            <button type="button" data-eq-tpl="\cdot 10^{-3}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">·10⁻³</button>
+            <button type="button" data-eq-tpl="4\sqrt{3}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">4√3</button>
+            <button type="button" data-eq-tpl="x_{1} = 5\cos(2\pi t + 0,75\pi)" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold border border-indigo-200">PT dao động</button>
+            <button type="button" data-eq-tpl="\frac{\pi}{2}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-semibold border border-slate-200">π/2</button>
+          </div>
+        </div>
+
+        <!-- Physics Symbols -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Ký hiệu Vật lí &amp; Toán học</div>
+          <div id="eq-symbols-bar" class="flex flex-wrap gap-1">
+            <button type="button" data-eq-sym="\pi" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">π</button>
+            <button type="button" data-eq-sym="\omega" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">ω</button>
+            <button type="button" data-eq-sym="\lambda" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">λ</button>
+            <button type="button" data-eq-sym="\mu" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">μ</button>
+            <button type="button" data-eq-sym="\Delta" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">Δ</button>
+            <button type="button" data-eq-sym="\varphi" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">φ</button>
+            <button type="button" data-eq-sym="\alpha" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">α</button>
+            <button type="button" data-eq-sym="\beta" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">β</button>
+            <button type="button" data-eq-sym="\Omega" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">Ω</button>
+            <button type="button" data-eq-sym="\pm" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">±</button>
+            <button type="button" data-eq-sym="\times" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">×</button>
+            <button type="button" data-eq-sym="\cdot" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">·</button>
+            <button type="button" data-eq-sym="^{\circ}" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">°</button>
+            <button type="button" data-eq-sym="\le" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">≤</button>
+            <button type="button" data-eq-sym="\ge" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">≥</button>
+            <button type="button" data-eq-sym="\approx" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">≈</button>
+            <button type="button" data-eq-sym="\to" class="px-2 py-1 rounded bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-semibold">→</button>
+          </div>
+        </div>
+
+        <!-- Equation Input -->
+        <div>
+          <label for="eq-latex-input" class="block text-xs font-semibold text-slate-700 mb-1">Mã công thức (gõ trực tiếp hoặc bấm nút phía trên)</label>
+          <input type="text" id="eq-latex-input" placeholder="VD: x_{1} = 5\cos(2\pi t + 0,75\pi) hoặc \frac{1}{6} hoặc 4\sqrt{3}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="eq-clear-btn" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-xs font-medium">Xóa trắng</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancel-eq-modal-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-semibold">Hủy</button>
+            <button type="button" id="insert-eq-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Chèn công thức vào đề
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1798,6 +1985,44 @@
         el.classList.remove('hidden');
       }
 
+      let aiWaitInterval = null;
+
+      function startAiWaitingAnimation(title, sub, stages) {
+        stopAiWaitingAnimation();
+        const startTs = Date.now();
+        let pct = 14;
+        const stageList = stages && stages.length ? stages : [
+          'Đang gửi nội dung đề lên trí tuệ nhân tạo Gemini...',
+          'AI đang phân tích từng câu hỏi & công thức Vật Lý...',
+          'Đang tính toán đáp án chính xác & kiểm tra lại kết quả...'
+        ];
+        const renderTick = () => {
+          const sec = Math.floor((Date.now() - startTs) / 1000);
+          pct = Math.min(92, pct + (pct < 55 ? 7 : pct < 80 ? 3 : 1));
+          const activeIdx = Math.min(stageList.length - 1, Math.floor(sec / 3));
+          const stepsHtml = stageList.map((st, idx) => {
+            if (idx < activeIdx) {
+              return `<div class="flex items-center gap-2 text-emerald-700 font-medium"><span>✓</span><span>${escapeHtml(st)}</span></div>`;
+            }
+            if (idx === activeIdx) {
+              return `<div class="flex items-center gap-2 text-indigo-700 font-semibold"><span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping shrink-0"></span><span>${escapeHtml(st)}</span></div>`;
+            }
+            return `<div class="flex items-center gap-2 text-slate-400"><span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span><span>${escapeHtml(st)}</span></div>`;
+          }).join('') + `<div class="pt-1.5 mt-1 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500"><span>Vui lòng đợi trong giây lát...</span><strong class="text-indigo-700 font-mono">${sec} giây</strong></div>`;
+          showLoadingOverlay(title, sub, pct, stepsHtml);
+        };
+        renderTick();
+        aiWaitInterval = setInterval(renderTick, 1000);
+      }
+
+      function stopAiWaitingAnimation() {
+        if (aiWaitInterval) {
+          clearInterval(aiWaitInterval);
+          aiWaitInterval = null;
+        }
+        hideLoadingOverlay();
+      }
+
       function hideLoadingOverlay() {
         const el = document.getElementById('exam-loading-overlay');
         if (el) el.classList.add('hidden');
@@ -2157,7 +2382,7 @@
           return;
         }
         activeTab = tabName;
-        ['exam', 'author', 'inbox', 'config'].forEach(t => {
+        ['exam', 'author', 'shuffle', 'config'].forEach(t => {
           document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         });
         document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -2174,7 +2399,7 @@
         });
         document.getElementById('mobile-nav').classList.add('hidden');
         if (tabName === 'author') renderAuthorWorkspace();
-        if (tabName === 'inbox') renderInbox();
+        if (tabName === 'shuffle') renderShuffleTab();
         if (tabName === 'config') populateConfigForm();
       }
 
@@ -2343,8 +2568,14 @@
         });
         document.getElementById('prev-part-btn').disabled = partNum === 1;
         const nextBtn = document.getElementById('next-part-btn');
-        if (partNum === 4) {
-          nextBtn.innerHTML = 'Nộp bài &amp; Gửi mail <i data-lucide="send" class="w-4 h-4"></i>';
+        const curB = examState.activeBank || examBank;
+        const maxPart = (curB.part4 && curB.part4.length > 0) ? 4 : 3;
+        const p4TabBtn = document.getElementById('part-4-tab-btn');
+        if (p4TabBtn) p4TabBtn.classList.toggle('hidden', maxPart === 3);
+        const navBlock4 = document.getElementById('nav-block-4');
+        if (navBlock4) navBlock4.classList.toggle('hidden', maxPart === 3);
+        if (partNum >= maxPart) {
+          nextBtn.innerHTML = maxPart === 4 ? 'Nộp bài &amp; Gửi mail <i data-lucide="send" class="w-4 h-4"></i>' : 'Nộp bài &amp; Chấm điểm <i data-lucide="check-circle-2" class="w-4 h-4"></i>';
         } else {
           nextBtn.innerHTML = 'Phần tiếp theo <i data-lucide="chevron-right" class="w-4 h-4"></i>';
         }
@@ -3091,6 +3322,85 @@
         return vBank;
       }
 
+      function shuffleSingleBankForCode(baseBank, codeNum) {
+        const seed = parseInt(codeNum, 10) || 101;
+        const sBank = cloneDeep(baseBank);
+        if (seed === 101) return sBank;
+
+        // Trộn thứ tự câu Phần I + đảo 4 phương án A/B/C/D giữ nguyên đáp án đúng
+        sBank.part1 = shuffleArray(sBank.part1, seed).map((q, idx) => {
+          const nq = cloneDeep(q);
+          const tagged = nq.options.map((text, i) => ({ text: cleanOptionText(text), isCorrect: i === nq.answer }));
+          const shuf = shuffleArray(tagged, seed + idx * 37);
+          nq.options = shuf.map(x => x.text);
+          nq.answer = shuf.findIndex(x => x.isCorrect);
+          return nq;
+        });
+
+        // Trộn thứ tự câu Phần II + đảo thứ tự các ý a, b, c, d giữ đúng Đúng/Sai
+        sBank.part2 = shuffleArray(sBank.part2, seed + 11).map((q, idx) => {
+          const nq = cloneDeep(q);
+          const shufSt = shuffleArray(nq.statements, seed + idx * 23);
+          const keys = ['a', 'b', 'c', 'd'];
+          nq.statements = shufSt.map((st, i) => ({ key: keys[i], text: cleanOptionText(st.text), answer: st.answer }));
+          return nq;
+        });
+
+        // Trộn thứ tự câu Phần III (Trả lời ngắn)
+        sBank.part3 = shuffleArray(sBank.part3, seed + 19);
+
+        // Giữ nguyên hoặc đảo câu Phần IV (nếu là đề 4 phần)
+        if (sBank.part4 && sBank.part4.length > 1) {
+          sBank.part4 = shuffleArray(sBank.part4, seed + 29);
+        }
+        return sBank;
+      }
+
+      function shuffleExamIntoCodes(silent = false) {
+        const countInput = document.getElementById('variant-gen-count');
+        const count = Math.min(24, Math.max(2, parseInt(countInput ? countInput.value : config.examCodeCount, 10) || 4));
+        if (countInput) countInput.value = count;
+
+        const shuffled = {};
+        for (let i = 0; i < count; i++) {
+          const code = String(101 + i);
+          shuffled[code] = shuffleSingleBankForCode(examBank, code);
+        }
+        examVariants = shuffled;
+        saveExamVariants();
+        saveConfig({ examCodeCount: count });
+        renderAuthorWorkspace();
+        syncExamToStudents(true, true);
+        if (!silent) {
+          const partLabel = examBank.part4.length > 0 ? '4 phần' : '3 phần';
+          showToast(`Đã trộn xong ${count} mã đề (101 – ${100 + count}, cấu trúc ${partLabel}) & tự đồng bộ cho học sinh!`, 'success');
+        }
+      }
+
+      function openAnswerKeyTableModal() {
+        const codes = Object.keys(examVariants || {}).sort();
+        if (codes.length === 0) return;
+        const letters = ['A', 'B', 'C', 'D'];
+        document.getElementById('variant-modal-title').textContent = `Bảng đáp án chi tiết ${codes.length} mã đề (${codes[0]} – ${codes[codes.length - 1]})`;
+        let html = '';
+        codes.forEach(code => {
+          const vb = examVariants[code];
+          const p1Ans = vb.part1.map((q, i) => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 font-mono mr-1 mb-1"><b>${i + 1}</b>${letters[q.answer] || 'A'}</span>`).join('');
+          const p2Ans = vb.part2.map((q, i) => `<span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono mr-1.5 mb-1"><b>C${i + 1}:</b> ${q.statements.map(st => st.answer ? 'Đ' : 'S').join('-')}</span>`).join('');
+          const p3Ans = vb.part3.map((q, i) => `<span class="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-mono mr-1.5 mb-1"><b>C${i + 1}:</b> ${escapeHtml(q.answer)}</span>`).join('');
+          html += `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
+              <div class="font-extrabold text-sm text-indigo-700">Mã đề ${code}${code === '101' ? ' (Gốc)' : ' (Đã trộn)'}</div>
+              <div><strong class="text-slate-600">Phần I:</strong> ${p1Ans || '—'}</div>
+              ${vb.part2.length ? `<div><strong class="text-slate-600">Phần II:</strong> ${p2Ans}</div>` : ''}
+              ${vb.part3.length ? `<div><strong class="text-slate-600">Phần III:</strong> ${p3Ans}</div>` : ''}
+            </div>
+          `;
+        });
+        document.getElementById('variant-modal-body').innerHTML = html;
+        document.getElementById('variant-preview-modal').classList.remove('hidden');
+      }
+
       async function generateEquivalentExamVariants() {
         const countInput = document.getElementById('variant-gen-count');
         const count = Math.min(20, Math.max(2, parseInt(countInput.value, 10) || 4));
@@ -3098,13 +3408,29 @@
 
         const statusBar = document.getElementById('variants-status-bar');
         statusBar.innerHTML = `<span class="font-semibold text-indigo-700">⏳ Đang sinh ${count} đề tương tự gắn cho các mã đề 101 – ${100 + count}...</span>`;
+        showLoadingOverlay(
+          `Đang sinh ${count} mã đề tương tự...`,
+          `Tạo mã đề 101 – ${100 + count} (đổi số liệu, đảo câu & tính lại đáp án)`,
+          15,
+          `<div class="flex items-center gap-2 text-indigo-700 font-semibold"><span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span><span>Đang khởi tạo mã đề gốc 101...</span></div>`
+        );
 
         const newVariants = {};
         newVariants['101'] = cloneDeep(examBank);
         const useGemini = config.geminiApiKey && config.geminiApiKey.trim().length > 10;
 
+        try {
         for (let i = 1; i < count; i++) {
           const code = String(101 + i);
+          const pct = Math.round(((i) / count) * 90);
+          showLoadingOverlay(
+            `Đang sinh Mã đề ${code} (${i + 1}/${count})`,
+            'Đổi số liệu bài tập, đảo phương án & tính lại đáp án',
+            pct,
+            `<div class="flex items-center gap-2 text-emerald-700 font-medium"><span>✓</span><span>Đã hoàn tất ${i} mã đề</span></div>
+             <div class="flex items-center gap-2 text-indigo-700 font-semibold"><span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span><span>Đang xử lý Mã đề ${code}...</span></div>`
+          );
+          await new Promise(r => setTimeout(r, 80));
           if (useGemini && i <= 5) {
             try {
               const prompt = `Bạn là giáo viên Vật lí THPT. Hãy tạo 1 ĐỀ TƯƠNG ĐƯƠNG (Mã đề ${code}) từ đề gốc JSON bên dưới: giữ nguyên cấu trúc 4 phần và mức độ khó, ĐỔI SỐ LIỆU bài tập tính toán, tính lại đáp án chính xác tuyệt đối, cập nhật lời giải và biểu điểm Phần IV theo số liệu mới, đảo thứ tự phương án A/B/C/D. CHỈ trả về JSON đúng cấu trúc:
@@ -3119,6 +3445,9 @@ ${JSON.stringify(examBank)}`;
           newVariants[code] = createMathematicallyExactVariant(examBank, code, i - 1);
         }
 
+        } finally {
+          hideLoadingOverlay();
+        }
         examVariants = newVariants;
         saveExamVariants();
         saveConfig({ examCodeCount: count });
@@ -3138,10 +3467,12 @@ ${JSON.stringify(examBank)}`;
           statusBar.innerHTML = 'Chưa sinh bộ đề tương tự riêng (hiện các mã đề 102+ đang tự động đảo câu &amp; đáp án từ đề gốc 101). Bấm <strong>Sinh bộ đề tương tự</strong> để tạo đề tương đương khác số liệu cho từng mã đề.';
           chipsEl.innerHTML = '';
           if (clearBtn) clearBtn.classList.add('hidden');
+          const keyBtn = document.getElementById('view-answer-key-table-btn'); if (keyBtn) keyBtn.classList.add('hidden');
           return;
         }
 
         if (clearBtn) clearBtn.classList.remove('hidden');
+        const keyBtn = document.getElementById('view-answer-key-table-btn'); if (keyBtn) keyBtn.classList.remove('hidden');
         statusBar.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Đã tạo và gắn sẵn ${codes.length} đề tương tự (${codes[0]} – ${codes[codes.length - 1]}).</span> Khi học sinh chọn hoặc nhận ngẫu nhiên mã đề nào, hệ thống tự nạp đúng đề, đáp án và biểu điểm của mã đề đó!`;
         chipsEl.innerHTML = codes.map(code => `
           <button type="button" data-preview-variant="${code}" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-1.5 transition">
@@ -3275,12 +3606,32 @@ ${JSON.stringify(examBank)}`;
         const autoSolve = document.getElementById('auto-solve-toggle') ? document.getElementById('auto-solve-toggle').checked : true;
         const banner = document.getElementById('import-result-banner');
 
-        // 1. Nếu giáo viên đã nhập Gemini API Key và bật Tự giải -> Dùng Gemini AI (2.5-flash -> 2.0-flash) giải đủ cả 4 phần, đặc biệt tính chính xác Phần III Trả lời ngắn
+        // Kiểm tra nhanh xem đề gốc đã gạch chân sẵn đáp án (*A., *B., *C., *D.) hay chưa
+        const quickParsed = parseTxtExamFile(rawText);
+        const underlinedCount = quickParsed.part1.filter(q => q.hasExplicitAnswer).length;
+        if (quickParsed.part1.length > 0 && underlinedCount >= Math.ceil(quickParsed.part1.length * 0.7)) {
+          // Đề đã gạch chân sẵn đáp án -> giữ nguyên 100% đáp án gạch chân chính xác của giáo viên!
+          return {
+            bank: quickParsed,
+            mode: `Đã nhận diện đáp án gạch chân (${underlinedCount}/${quickParsed.part1.length} câu Phần I · Đề ${quickParsed.part4.length > 0 ? '4 phần' : '3 phần'})`
+          };
+        }
+
+        // 1. Nếu đề chưa gạch chân đáp án & đã nhập Gemini API Key -> Dùng Gemini AI đọc & tự giải
         if (autoSolve && config.geminiApiKey && config.geminiApiKey.trim().length > 10) {
           if (banner) {
             banner.classList.remove('hidden');
-            banner.innerHTML = `<span class="font-semibold text-indigo-700">🤖 AI đang đọc đề "${escapeHtml(sourceLabel)}", tự động phân loại 4 phần và giải chi tiết đáp án (kể cả Phần III Trả lời ngắn)...</span>`;
+            banner.innerHTML = `<span class="inline-flex items-center gap-2 font-semibold text-indigo-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span>AI đang đọc đề "${escapeHtml(sourceLabel)}", phân loại 4 phần và tự giải đáp án...</span>`;
           }
+          startAiWaitingAnimation(
+            `AI đang đọc & giải "${sourceLabel}"`,
+            'Tự động tách 4 phần, tính đáp án & tạo biểu điểm',
+            [
+              'Đang đọc toàn bộ văn bản đề kiểm tra...',
+              'Đang phân loại Phần I, II, III, IV & đếm số câu...',
+              'Đang giải chi tiết đáp án Vật Lý & biểu điểm tự luận...'
+            ]
+          );
           try {
             const prompt = `Bạn là giáo viên Vật lí THPT giỏi, tính toán chính xác tuyệt đối. Hãy phân tích đề kiểm tra sau thành đúng 4 phần (part1: Trắc nghiệm A/B/C/D, part2: Đúng/Sai 4 ý a/b/c/d, part3: Trả lời ngắn điền số, part4: Tự luận kèm biểu điểm), TỰ ĐỘNG đếm đủ toàn bộ câu hỏi của từng phần và TỰ GIẢI CHÍNH XÁC ĐÁP ÁN + LỜI GIẢI cho mọi câu (kể cả khi đề gốc chưa gạch chân hay chưa có đáp án).
 QUY TẮC BẮT BUỘC CHO PHẦN III (part3 - Trả lời ngắn):
@@ -3313,6 +3664,8 @@ ${rawText}`;
             }
           } catch (err) {
             showToast('Không gọi được Gemini AI, chuyển sang bộ phân tích thông minh tích hợp.', 'warning');
+          } finally {
+            stopAiWaitingAnimation();
           }
         }
 
@@ -3432,7 +3785,7 @@ ${rawText}`;
         return { part1, part2, part3, part4 };
       }
 
-      // Parse structured .TXT exam file into 4 parts (hỗ trợ cả đáp án đánh dấu *A., bảng đáp án cuối đề, và tự chia điểm Phần IV)
+      // Parse structured .TXT / extracted Word exam file into 3 or 4 parts
       function parseTxtExamFile(txtContent) {
         const parsed = { part1: [], part2: [], part3: [], part4: [] };
         let section = 1;
@@ -3447,38 +3800,55 @@ ${rawText}`;
 
           if (section === 1) {
             const optMatches = { A: '', B: '', C: '', D: '' };
+            let optPresent = { A: false, B: false, C: false, D: false };
             let qText = '';
             let ansLetter = 'A';
             let explain = '';
-            // Tách các phương án A. B. C. D. nằm trên cùng một dòng (thường gặp trong file Word .docx)
+            // Tách các phương án A. B. C. D. nằm trên cùng một dòng (hỗ trợ cả trường hợp không có dấu cách sau dấu chấm như B.Vân tối thứ 5)
             const expandedLines = [];
             blockText.split('\n').forEach(rawLn => {
-              const splitParts = rawLn.split(/(?=\s+\*?[B-D][\.\)]\s+)/i);
-              splitParts.forEach(sp => { if (sp.trim()) expandedLines.push(sp.trim()); });
+              const splitParts = rawLn.split(/(?=(?:\t|\s{2,}|\s)\*?[B-D][\.\)](?!\d))/);
+              splitParts.forEach(sp => {
+                const st = sp.trim();
+                if (st) expandedLines.push(st);
+              });
             });
             let hasExplicitAnswer = false;
+            let currentOptKey = null;
             expandedLines.forEach(t => {
-              if (/^\*?[A-D][\.\)]\s*/i.test(t)) {
-                const isStarred = t.startsWith('*');
-                const cleanT = isStarred ? t.slice(1) : t;
-                const ltr = cleanT[0].toUpperCase();
+              const optMatch = t.match(/^(\*?)\s*([A-D])[\.\)]\s*(.*)$/);
+              if (optMatch) {
+                const isStarred = optMatch[1] === '*';
+                const ltr = optMatch[2].toUpperCase();
                 if (isStarred) { ansLetter = ltr; hasExplicitAnswer = true; }
-                optMatches[ltr] = cleanT.replace(/^[A-D][\.\)]\s*/i, '').trim();
+                optPresent[ltr] = true;
+                optMatches[ltr] = (optMatch[3] || '').trim();
+                currentOptKey = ltr;
               } else if (/^(Đáp án|Dap an|Ans)\s*:/i.test(t)) {
                 const m = t.match(/[A-D]/i);
                 if (m) { ansLetter = m[0].toUpperCase(); hasExplicitAnswer = true; }
+                currentOptKey = null;
               } else if (/^(Giải thích|Giai thich)\s*:/i.test(t)) {
                 explain = t.replace(/^(Giải thích|Giai thich)\s*:/i, '').trim();
+                currentOptKey = null;
+              } else if (currentOptKey) {
+                optMatches[currentOptKey] = (optMatches[currentOptKey] ? optMatches[currentOptKey] + ' ' : '') + t;
               } else {
                 qText += (qText ? ' ' : '') + t.replace(/^Câu\s*\d+\s*[\.:]\s*/i, '');
               }
             });
 
-            if (qText && (optMatches.A || optMatches.B)) {
+            const anyOptDetected = optPresent.A || optPresent.B || optPresent.C || optPresent.D;
+            if (qText && anyOptDetected) {
               parsed.part1.push({
                 id: 'p1_imp_' + Date.now() + '_' + parsed.part1.length,
-                text: qText,
-                options: [optMatches.A || 'Phương án A', optMatches.B || 'Phương án B', optMatches.C || 'Phương án C', optMatches.D || 'Phương án D'],
+                text: qText.trim(),
+                options: [
+                  optMatches.A || '[Công thức / trống — bấm Sửa]',
+                  optMatches.B || '[Công thức / trống — bấm Sửa]',
+                  optMatches.C || '[Công thức / trống — bấm Sửa]',
+                  optMatches.D || '[Công thức / trống — bấm Sửa]'
+                ],
                 answer: ['A', 'B', 'C', 'D'].indexOf(ansLetter),
                 hasExplicitAnswer,
                 explain
@@ -3490,9 +3860,10 @@ ${rawText}`;
             let explain = '';
             blockText.split('\n').forEach(ln => {
               const t = ln.trim();
-              if (/^[a-d][\.\)]\s*/i.test(t)) {
-                const key = t[0].toLowerCase();
-                let stText = t.replace(/^[a-d][\.\)]\s*/i, '').trim();
+              if (/^\*?[a-d][\.\)]\s*/i.test(t)) {
+                const cleanT = t.startsWith('*') ? t.slice(1).trim() : t;
+                const key = cleanT[0].toLowerCase();
+                let stText = cleanT.replace(/^[a-d][\.\)]\s*/i, '').trim();
                 let ans = true;
                 if (/\((Sai|S|False)\)\s*$/i.test(stText)) {
                   ans = false;
@@ -3501,9 +3872,11 @@ ${rawText}`;
                   ans = true;
                   stText = stText.replace(/\((Đúng|Dung|Đ|D|True)\)\s*$/i, '').trim();
                 }
-                statements.push({ key, text: stText, answer: ans });
+                statements.push({ key, text: stText || '[Công thức / trống — bấm Sửa]', answer: ans });
               } else if (/^(Giải thích|Giai thich)\s*:/i.test(t)) {
                 explain = t.replace(/^(Giải thích|Giai thich)\s*:/i, '').trim();
+              } else if (statements.length > 0) {
+                statements[statements.length - 1].text += ' ' + t;
               } else {
                 qText += (qText ? ' ' : '') + t.replace(/^Câu\s*\d+\s*[\.:]\s*/i, '');
               }
@@ -3515,7 +3888,7 @@ ${rawText}`;
               }
               parsed.part2.push({
                 id: 'p2_imp_' + Date.now() + '_' + parsed.part2.length,
-                text: qText,
+                text: qText.trim(),
                 statements: statements.slice(0, 4),
                 explain
               });
@@ -3541,7 +3914,7 @@ ${rawText}`;
             if (qText) {
               parsed.part3.push({
                 id: 'p3_imp_' + Date.now() + '_' + parsed.part3.length,
-                text: qText,
+                text: qText.trim(),
                 answer,
                 tolerance: 0.05,
                 unit,
@@ -3579,7 +3952,7 @@ ${rawText}`;
               const maxScore = round2(rubric.reduce((s, r) => s + r.points, 0));
               parsed.part4.push({
                 id: 'p4_imp_' + Date.now() + '_' + parsed.part4.length,
-                text: qText,
+                text: qText.trim(),
                 rubric,
                 maxScore
               });
@@ -3617,8 +3990,9 @@ ${rawText}`;
             if (m) {
               const qIdx = parseInt(m[1], 10) - 1;
               const aIdx = ['A', 'B', 'C', 'D'].indexOf(m[2]);
-              if (qIdx >= 0 && qIdx < parsed.part1.length && aIdx >= 0) {
+              if (qIdx >= 0 && qIdx < parsed.part1.length && aIdx >= 0 && !parsed.part1[qIdx].hasExplicitAnswer) {
                 parsed.part1[qIdx].answer = aIdx;
+                parsed.part1[qIdx].hasExplicitAnswer = true;
               }
             }
           });
@@ -3626,21 +4000,489 @@ ${rawText}`;
         return parsed;
       }
 
+      // Hỗ trợ đọc trực tiếp XML của file .docx để giữ nguyên gạch chân đáp án (<w:u>), ký hiệu Symbol (π, ω, λ...),
+      // công thức Word OMML (phân số, căn bậc hai) và đánh dấu [Công thức] cho MathType OLE để không bị sót câu nào.
+      const SYMBOL_FONT_MAP = {
+        F070: 'π', F077: 'ω', F06C: 'λ', F06D: 'μ', F044: 'Δ', F066: 'φ',
+        F061: 'α', F062: 'β', F067: 'γ', F072: 'ρ', F073: 'σ', F074: 'τ',
+        F057: 'Ω', F0B1: '±', F0B4: '×', F0B0: '°', F0A3: '≤', F0B3: '≥',
+        F0BB: '≈', F0B9: '≠', F0A5: '∞', F0D7: '×'
+      };
+      const SUP_MAP = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','n':'ⁿ' };
+      const SUB_MAP = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋','+':'₊' };
+
+      function toUnicodeSup(str) {
+        const chars = String(str).split('');
+        return chars.every(c => SUP_MAP[c]) ? chars.map(c => SUP_MAP[c]).join('') : '^' + str;
+      }
+      function toUnicodeSub(str) {
+        const chars = String(str).split('');
+        return chars.every(c => SUB_MAP[c]) ? chars.map(c => SUB_MAP[c]).join('') : '_' + str;
+      }
+      function extractOmmlText(node) {
+        if (!node) return '';
+        const local = node.localName || '';
+        if (local === 't') return node.textContent || '';
+        if (local === 'f') {
+          let num = '', den = '';
+          Array.from(node.childNodes).forEach(ch => {
+            if (ch.localName === 'num') num = extractOmmlText(ch);
+            else if (ch.localName === 'den') den = extractOmmlText(ch);
+          });
+          return `${num}/${den}`;
+        }
+        if (local === 'rad') {
+          let deg = '', e = '';
+          Array.from(node.childNodes).forEach(ch => {
+            if (ch.localName === 'deg') deg = extractOmmlText(ch);
+            else if (ch.localName === 'e') e = extractOmmlText(ch);
+          });
+          return deg ? `${deg}√(${e})` : `√(${e})`;
+        }
+        if (local === 'sSup') {
+          let e = '', sup = '';
+          Array.from(node.childNodes).forEach(ch => {
+            if (ch.localName === 'e') e = extractOmmlText(ch);
+            else if (ch.localName === 'sup') sup = extractOmmlText(ch);
+          });
+          return e + toUnicodeSup(sup);
+        }
+        if (local === 'sSub') {
+          let e = '', sub = '';
+          Array.from(node.childNodes).forEach(ch => {
+            if (ch.localName === 'e') e = extractOmmlText(ch);
+            else if (ch.localName === 'sub') sub = extractOmmlText(ch);
+          });
+          return e + toUnicodeSub(sub);
+        }
+        return Array.from(node.childNodes).map(extractOmmlText).join('');
+      }
+
+      // === BỘ GIẢI MÃ TRỰC TIẾP CÔNG THỨC MATHTYPE (OLE2 + MTEF v3 / v5) TRONG TRÌNH DUYỆT ===
+      function readOle2Stream(uint8, targetName) {
+        if (!uint8 || uint8.length < 512) return null;
+        if (uint8[0] !== 0xD0 || uint8[1] !== 0xCF || uint8[2] !== 0x11 || uint8[3] !== 0xE0) return null;
+        const dv = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+        const secSize = 1 << dv.getUint16(30, true);
+        const miniSize = 1 << dv.getUint16(32, true);
+        const dirStart = dv.getUint32(48, true);
+        const miniCutoff = dv.getUint32(56, true);
+        const minifatStart = dv.getUint32(60, true);
+
+        const fat = [];
+        for (let i = 0; i < 109; i++) {
+          const s = dv.getUint32(76 + i * 4, true);
+          if (s >= 0xFFFFFFFC) break;
+          const off = (s + 1) * secSize;
+          for (let j = 0; j < secSize / 4 && off + j * 4 + 4 <= uint8.length; j++) {
+            fat.push(dv.getUint32(off + j * 4, true));
+          }
+        }
+
+        const readChain = (startSec, isMini, miniStream, minifat) => {
+          const chunks = [];
+          let totalLen = 0;
+          let cur = startSec;
+          const seen = new Set();
+          while (cur < 0xFFFFFFFA && !seen.has(cur)) {
+            seen.add(cur);
+            if (isMini) {
+              const sOff = cur * miniSize;
+              const slice = miniStream.subarray(sOff, Math.min(sOff + miniSize, miniStream.length));
+              chunks.push(slice); totalLen += slice.length;
+              cur = minifat[cur];
+            } else {
+              const off = (cur + 1) * secSize;
+              const slice = uint8.subarray(off, Math.min(off + secSize, uint8.length));
+              chunks.push(slice); totalLen += slice.length;
+              cur = fat[cur];
+            }
+          }
+          const out = new Uint8Array(totalLen);
+          let p = 0;
+          for (const c of chunks) { out.set(c, p); p += c.length; }
+          return out;
+        };
+
+        const dirBytes = readChain(dirStart, false);
+        const dirDv = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+        const entries = [];
+        for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+          const nlen = dirDv.getUint16(off + 64, true);
+          if (nlen < 2 || nlen > 64) continue;
+          let name = '';
+          for (let k = 0; k < nlen - 2; k += 2) {
+            name += String.fromCharCode(dirDv.getUint16(off + k, true));
+          }
+          entries.push({
+            name,
+            type: dirBytes[off + 66],
+            start: dirDv.getUint32(off + 116, true),
+            size: dirDv.getUint32(off + 120, true)
+          });
+        }
+
+        const root = entries.find(e => e.type === 5);
+        const miniStream = (root && root.start < 0xFFFFFFFA) ? readChain(root.start, false).subarray(0, root.size) : new Uint8Array(0);
+        const mfBytes = (minifatStart < 0xFFFFFFFA) ? readChain(minifatStart, false) : new Uint8Array(0);
+        const minifat = [];
+        if (mfBytes.length >= 4) {
+          const mfDv = new DataView(mfBytes.buffer, mfBytes.byteOffset, mfBytes.byteLength);
+          for (let i = 0; i + 4 <= mfBytes.length; i += 4) minifat.push(mfDv.getUint32(i, true));
+        }
+
+        const found = entries.find(e => e.name === targetName);
+        if (!found) return null;
+        const raw = (found.size < miniCutoff) ? readChain(found.start, true, miniStream, minifat) : readChain(found.start, false);
+        return raw.subarray(0, found.size);
+      }
+
+      function mapMtefCodeToLatex(code) {
+        const m = {
+          0x2212: '-', 0x03C0: '\\pi ', 0x03C9: '\\omega ', 0x03BB: '\\lambda ',
+          0x03BC: '\\mu ', 0x0394: '\\Delta ', 0x03C6: '\\varphi ', 0x03D5: '\\varphi ',
+          0x03B1: '\\alpha ', 0x03B2: '\\beta ', 0x03B3: '\\gamma ', 0x03A9: '\\Omega ',
+          0x2248: '\\approx ', 0x00B1: '\\pm ', 0x00D7: '\\times ', 0x22C5: '\\cdot ',
+          0x2264: '\\le ', 0x2265: '\\ge ', 0x2260: '\\neq ', 0x2192: '\\to ',
+          0x221E: '\\infty ', 0x00B0: '^{\\circ}'
+        };
+        if (m[code]) return m[code];
+        if ((code >= 32 && code < 127) || code >= 0x00A0) return String.fromCharCode(code);
+        return '';
+      }
+
+      function decodeMtefBuffer(buf) {
+        if (!buf || buf.length < 8) return '';
+        const ver = buf[0];
+        const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+
+        if (ver === 5) {
+          let pos = 5;
+          while (pos < buf.length && buf[pos] !== 0) pos++;
+          pos++; // null terminator of appKey
+          if (pos < buf.length) pos++; // equationOptions
+
+          const skipNudge = () => {
+            if (pos + 2 > buf.length) return;
+            const b1 = buf[pos], b2 = buf[pos + 1];
+            pos += 2;
+            if (b1 === 128 && b2 === 128) pos += 4;
+          };
+          const skipCstr = () => { while (pos < buf.length && buf[pos] !== 0) pos++; pos++; };
+          const skipDimArray = () => {
+            if (pos >= buf.length) return;
+            const n = buf[pos++];
+            let cnt = 0;
+            while (cnt < n && pos < buf.length) {
+              const b = buf[pos++];
+              if ((b >> 4) === 0xF) cnt++;
+              if (cnt < n && (b & 0xF) === 0xF) cnt++;
+            }
+          };
+
+          const readList = () => {
+            const items = [];
+            while (pos < buf.length) {
+              const rec = buf[pos++];
+              if (rec === 0) break;
+              if (rec === 1) { // LINE
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                if (opt & 0x04) pos += 2;
+                if (opt & 0x02) { const nr = buf[pos++]; pos += nr * 3; }
+                if (opt & 0x01) items.push('');
+                else items.push(readList().join(''));
+              } else if (rec === 2) { // CHAR
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                pos++; // typeface
+                let mtcode = null;
+                if (!(opt & 0x10) && pos + 2 <= buf.length) {
+                  mtcode = dv.getUint16(pos, true); pos += 2;
+                }
+                if (opt & 0x04) pos += 1;
+                if (opt & 0x20) pos += 2;
+                if (opt & 0x01) readList();
+                if (mtcode !== null) items.push(mapMtefCodeToLatex(mtcode));
+              } else if (rec === 3) { // TMPL
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                const sel = buf[pos++];
+                let vr = buf[pos++];
+                if (vr & 0x80) pos++;
+                pos++; // topt
+                const slots = readList();
+                if (sel === 0) items.push('(' + (slots[0] || '') + ')');
+                else if (sel === 1) items.push('(' + (slots[0] || '') + ')');
+                else if (sel === 2) items.push('{' + (slots[0] || '') + '}');
+                else if (sel === 3) items.push('[' + (slots[0] || '') + ']');
+                else if (sel === 4) items.push('|' + (slots[0] || '') + '|');
+                else if (sel === 10) {
+                  const rad = slots[0] || '', deg = slots[1] || '';
+                  items.push(deg ? `\\sqrt[${deg}]{${rad}}` : `\\sqrt{${rad}}`);
+                } else if (sel === 11) {
+                  items.push(`\\frac{${slots[0] || ''}}{${slots[1] || ''}}`);
+                } else if (sel === 27) {
+                  items.push(`_{${slots[0] || ''}}`);
+                } else if (sel === 28) {
+                  const sup = (slots.length > 1 && slots[1]) ? slots[1] : (slots[0] || '');
+                  items.push(`^{${sup}}`);
+                } else if (sel === 29) {
+                  items.push(`_{${slots[0] || ''}}^{${slots[1] || ''}}`);
+                } else {
+                  items.push(slots.join(''));
+                }
+              } else if (rec === 4) { // PILE
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                pos += 2;
+                if (opt & 0x02) { const nr = buf[pos++]; pos += nr * 3; }
+                items.push(readList().join(' '));
+              } else if (rec === 5) { // MATRIX
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                pos += 3;
+                const rows = buf[pos++], cols = buf[pos++];
+                pos += Math.floor((rows + 3) / 4) + Math.floor((cols + 3) / 4);
+                items.push(readList().join(' '));
+              } else if (rec === 6) {
+                const opt = buf[pos++];
+                if (opt & 0x08) skipNudge();
+                pos++;
+              } else if (rec === 7) { const nr = buf[pos++]; pos += nr * 3; }
+              else if (rec === 8) pos += 2;
+              else if (rec === 9) {
+                const b = buf[pos++];
+                if (b === 100) pos += 2;
+                else if (b === 101) pos += 3;
+                else pos += 1;
+              } else if (rec >= 10 && rec <= 14) { /* size tokens */ }
+              else if (rec === 15) pos += 1;
+              else if (rec === 16) {
+                const opt = buf[pos++];
+                pos += (opt & 0x01) ? 8 : 6;
+                if (opt & 0x04) skipCstr();
+              } else if (rec === 17) { pos += 1; skipCstr(); }
+              else if (rec === 18) {
+                pos += 1; skipDimArray(); skipDimArray();
+                const ns = buf[pos++];
+                for (let k = 0; k < ns && pos < buf.length; k++) {
+                  if (buf[pos++] !== 0) pos++;
+                }
+              } else if (rec === 19) skipCstr();
+              else break;
+            }
+            return items;
+          };
+          return readList().join('').replace(/\s+/g, ' ').trim();
+        }
+
+        if (ver === 3) {
+          let pos = 5;
+          const readList = () => {
+            const items = [];
+            while (pos < buf.length) {
+              const tag = buf[pos++];
+              const rec = tag & 0x0F;
+              const flags = tag >> 4;
+              if (rec === 0) break;
+              if (flags & 0x08) {
+                const b1 = buf[pos], b2 = buf[pos + 1]; pos += 2;
+                if (b1 === 128 && b2 === 128) pos += 4;
+              }
+              if (rec === 1) {
+                if (flags & 0x04) pos += 2;
+                if (flags & 0x02) { const nr = buf[pos++]; pos += nr * 3; }
+                if (flags & 0x01) items.push('');
+                else items.push(readList().join(''));
+              } else if (rec === 2) {
+                pos++; // tf
+                if (pos + 2 <= buf.length) {
+                  const mtcode = dv.getUint16(pos, true); pos += 2;
+                  if (flags & 0x02) readList();
+                  items.push(mapMtefCodeToLatex(mtcode));
+                }
+              } else if (rec === 3) {
+                const sel = buf[pos++];
+                const vr = buf[pos++];
+                if (vr & 0x80) pos++;
+                pos++;
+                const slots = readList();
+                if (sel === 1) items.push('(' + (slots[0] || '') + ')');
+                else if (sel === 10) items.push(`\\sqrt{${slots[0] || ''}}`);
+                else if (sel === 11) items.push(`\\frac{${slots[0] || ''}}{${slots[1] || ''}}`);
+                else if (sel === 27) items.push(`_{${slots[0] || ''}}`);
+                else if (sel === 28) items.push(`^{${(slots.length > 1 && slots[1]) ? slots[1] : (slots[0] || '')}}`);
+                else items.push(slots.join(''));
+              } else if (rec === 9) {
+                const b = buf[pos++];
+                if (b === 100) pos += 2;
+                else if (b === 101) pos += 3;
+                else pos += 1;
+              } else if (rec >= 10 && rec <= 14) { /* sizes */ }
+              else break;
+            }
+            return items;
+          };
+          return readList().join('').replace(/\s+/g, ' ').trim();
+        }
+        return '';
+      }
+
+      function decodeMathTypeOleToLatex(uint8) {
+        try {
+          const eqNative = readOle2Stream(uint8, 'Equation Native');
+          if (!eqNative || eqNative.length < 32) return '';
+          const dv = new DataView(eqNative.buffer, eqNative.byteOffset, eqNative.byteLength);
+          const hdrLen = dv.getUint16(0, true);
+          if (hdrLen >= eqNative.length) return '';
+          return decodeMtefBuffer(eqNative.subarray(hdrLen));
+        } catch (e) {
+          return '';
+        }
+      }
+
       async function extractTextFromDocx(file) {
+        const arrayBuffer = await file.arrayBuffer();
+        // Ưu tiên đọc trực tiếp word/document.xml qua JSZip để giữ 100% đáp án gạch chân, Symbol (π), OMML và giải mã trực tiếp công thức MathType!
+        if (typeof window.JSZip !== 'undefined') {
+          try {
+            const zip = await window.JSZip.loadAsync(arrayBuffer);
+            const docFile = zip.file('word/document.xml');
+            if (docFile) {
+              // 1) Đọc bản đồ rId -> embeddings/oleObject*.bin và giải mã sẵn toàn bộ công thức MathType
+              const oleLatexByRelId = {};
+              const relsFile = zip.file('word/_rels/document.xml.rels');
+              if (relsFile) {
+                const relsXml = await relsFile.async('string');
+                const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+                const relEls = relDoc.getElementsByTagName('Relationship');
+                for (let i = 0; i < relEls.length; i++) {
+                  const id = relEls[i].getAttribute('Id');
+                  const target = relEls[i].getAttribute('Target') || '';
+                  if (id && /embeddings\/oleObject/i.test(target)) {
+                    const fullTarget = target.startsWith('word/') ? target : ('word/' + target.replace(/^\/+/, ''));
+                    const oleEntry = zip.file(fullTarget);
+                    if (oleEntry) {
+                      const bin = await oleEntry.async('uint8array');
+                      const latex = decodeMathTypeOleToLatex(bin);
+                      if (latex) oleLatexByRelId[id] = latex;
+                    }
+                  }
+                }
+              }
+
+              // 2) Đọc word/document.xml
+              const xmlStr = await docFile.async('string');
+              const parser = new DOMParser();
+              const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+              const paragraphs = xmlDoc.getElementsByTagNameNS('*', 'p');
+              const lines = [];
+              for (let pi = 0; pi < paragraphs.length; pi++) {
+                const p = paragraphs[pi];
+                const segments = [];
+                const pushSeg = (text, underline) => {
+                  if (!text) return;
+                  if (segments.length > 0 && segments[segments.length - 1].underline === underline) {
+                    segments[segments.length - 1].text += text;
+                  } else {
+                    segments.push({ text, underline });
+                  }
+                };
+                for (let ci = 0; ci < p.childNodes.length; ci++) {
+                  const child = p.childNodes[ci];
+                  const ln = child.localName;
+                  if (ln === 'r') {
+                    let isU = false;
+                    let vert = '';
+                    const rPr = child.getElementsByTagNameNS('*', 'rPr')[0];
+                    if (rPr) {
+                      const uEl = rPr.getElementsByTagNameNS('*', 'u')[0];
+                      if (uEl) {
+                        const val = uEl.getAttribute('w:val') || uEl.getAttribute('val') || 'single';
+                        if (val !== 'none') isU = true;
+                      }
+                      const vaEl = rPr.getElementsByTagNameNS('*', 'vertAlign')[0];
+                      if (vaEl) vert = vaEl.getAttribute('w:val') || vaEl.getAttribute('val') || '';
+                    }
+                    let runTxt = '';
+                    for (let ri = 0; ri < child.childNodes.length; ri++) {
+                      const sub = child.childNodes[ri];
+                      const sln = sub.localName;
+                      if (sln === 't') runTxt += (sub.textContent || '');
+                      else if (sln === 'tab') runTxt += '\t';
+                      else if (sln === 'br') runTxt += '\n';
+                      else if (sln === 'sym') {
+                        const chCode = (sub.getAttribute('w:char') || sub.getAttribute('char') || '').toUpperCase();
+                        runTxt += SYMBOL_FONT_MAP[chCode] || '';
+                      } else if (sln === 'object') {
+                        const oleEl = sub.getElementsByTagNameNS('*', 'OLEObject')[0];
+                        const rId = oleEl ? (oleEl.getAttribute('r:id') || oleEl.getAttribute('id') || '') : '';
+                        if (rId && oleLatexByRelId[rId]) {
+                          runTxt += ` $${oleLatexByRelId[rId]}$ `;
+                        } else {
+                          runTxt += ' [Công thức] ';
+                        }
+                      }
+                    }
+                    if (vert === 'superscript' && runTxt) runTxt = toUnicodeSup(runTxt);
+                    else if (vert === 'subscript' && runTxt) runTxt = toUnicodeSub(runTxt);
+                    pushSeg(runTxt, isU);
+                  } else if (ln === 'oMath' || ln === 'oMathPara') {
+                    const hasFracOrRad = child.getElementsByTagNameNS('*', 'f').length > 0 || child.getElementsByTagNameNS('*', 'rad').length > 0;
+                    if (hasFracOrRad) {
+                      const ommlLatex = (function toLatex(nd) {
+                        const l = nd.localName || '';
+                        if (l === 't') return nd.textContent || '';
+                        if (l === 'f') {
+                          let num = '', den = '';
+                          Array.from(nd.childNodes).forEach(c => {
+                            if (c.localName === 'num') num = toLatex(c);
+                            else if (c.localName === 'den') den = toLatex(c);
+                          });
+                          return `\\frac{${num}}{${den}}`;
+                        }
+                        if (l === 'rad') {
+                          let e = '';
+                          Array.from(nd.childNodes).forEach(c => { if (c.localName === 'e') e = toLatex(c); });
+                          return `\\sqrt{${e}}`;
+                        }
+                        return Array.from(nd.childNodes).map(toLatex).join('');
+                      })(child).trim();
+                      pushSeg(ommlLatex ? ` $${ommlLatex}$ ` : extractOmmlText(child), false);
+                    } else {
+                      pushSeg(extractOmmlText(child), false);
+                    }
+                  } else if (ln === 'hyperlink') {
+                    pushSeg(child.textContent || '', false);
+                  }
+                }
+                const lineText = segments.map(seg => {
+                  const s = seg.text.replace(/\u00a0/g, ' ');
+                  if (seg.underline && /^\s*[A-D][\.\)]/.test(s)) {
+                    return s.replace(/^(\s*)([A-D][\.\)])/, '$1*$2');
+                  }
+                  return s;
+                }).join('').replace(/[ ]{2,}/g, '  ').trim();
+                if (lineText) lines.push(lineText);
+              }
+              if (lines.length > 0) return lines.join('\n');
+            }
+          } catch (xmlErr) {
+            console.warn('Direct DOCX XML parse fallback to mammoth:', xmlErr);
+          }
+        }
+
         if (typeof window.mammoth === 'undefined') {
           throw new Error('Thư viện đọc file Word (.docx) chưa tải xong. Vui lòng kiểm tra kết nối mạng hoặc dán trực tiếp nội dung từ Word vào ô bên dưới.');
         }
-        const arrayBuffer = await file.arrayBuffer();
-        // Thử chuyển sang HTML trước để giữ nhận diện gạch chân (<u>) đáp án A/B/C/D thường dùng trong đề Word GV
         try {
           const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer: arrayBuffer.slice(0) });
           const div = document.createElement('div');
           div.innerHTML = htmlRes.value || '';
           div.querySelectorAll('u').forEach(uEl => {
             const t = (uEl.textContent || '').trim();
-            if (/^[A-D][\.\)]?$/i.test(t) || /^[A-D][\.\)]\s+/i.test(t)) {
-              uEl.textContent = '*' + t;
-            }
+            if (/^[A-D]([\.\)]|\s|$)/.test(t)) uEl.textContent = '*' + t;
           });
           const lines = [];
           div.querySelectorAll('p, li, tr').forEach(el => {
@@ -3648,7 +4490,7 @@ ${rawText}`;
             if (line) lines.push(line);
           });
           if (lines.length > 0) return lines.join('\n');
-        } catch (e) { /* fallback to extractRawText */ }
+        } catch (e) { /* fallback */ }
 
         const rawRes = await window.mammoth.extractRawText({ arrayBuffer });
         return rawRes.value || '';
@@ -3690,6 +4532,8 @@ ${rawText}`;
             }
             editingQuestionId = null;
             renderAuthorWorkspace();
+            const autoShuf = document.getElementById('auto-shuffle-on-upload');
+            if (autoShuf && autoShuf.checked) shuffleExamIntoCodes(true);
             publishCurrentExam(file.name.replace(/\.docx$/i, ''));
           } catch (err) {
             showToast(err.message || 'Lỗi đọc file Word (.docx).', 'error');
@@ -3742,6 +4586,8 @@ ${rawText}`;
           banner.innerHTML = `<strong>Đã tự động phân tích "${escapeHtml(file.name)}" (${escapeHtml(solveMode)}):</strong> Phần I (${examBank.part1.length} câu), Phần II (${examBank.part2.length} câu), Phần III (${examBank.part3.length} câu), Phần IV (${examBank.part4.length} câu). Đề và đáp án đã tự động đồng bộ!`;
 
           editingQuestionId = null;
+          const autoShufTxt = document.getElementById('auto-shuffle-on-upload');
+          if (autoShufTxt && autoShufTxt.checked) shuffleExamIntoCodes(true);
           renderAuthorWorkspace();
           publishCurrentExam();
         };
@@ -4213,206 +5059,860 @@ ${JSON.stringify(allRubric)}
       }
 
       // ============================================================
-      // 10. TAB 3: INBOX & AUTO-GRADING INSPECTOR
+      // 10. TAB 3: TRỘN ĐỀ & XUẤT FILE WORD (.DOCX) CHUẨN OPENXML
       // ============================================================
-      function updateInboxBadges() {
-        const count = inboxSubmissions.length;
-        document.getElementById('inbox-badge').textContent = count;
-        document.getElementById('mobile-inbox-badge').textContent = count;
-        document.getElementById('inbox-count-label').textContent = `${count} bài`;
+      function updateInboxBadges() { /* Tab Hộp thư đã được thay bằng Tab Trộn đề & Xuất Word */ }
+
+      function xmlEsc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
       }
 
-      function buildAggregatedClassRows(classFilter) {
-        const map = {};
-        inboxSubmissions.forEach(sub => {
-          const cls = sub.student.className || 'Khác';
-          if (classFilter !== 'ALL' && cls !== classFilter) return;
-          const key = `${cls}__${(sub.student.email || sub.student.name).toLowerCase()}`;
-          if (!map[key]) {
-            map[key] = {
-              name: sub.student.name,
-              className: cls,
-              email: sub.student.email,
-              cols: { 'KTTX 1': null, 'KTTX 2': null, 'KTTX 3': null, 'KTTX 4': null }
-            };
+      // === BỘ HIỂN THỊ CÔNG THỨC EQUATION TRÊN WEB ($...$) & CHUYỂN SANG WORD OMML (<m:oMath>) ===
+      const LATEX_SYM_MAP = {
+        '\\pi': 'π', '\\omega': 'ω', '\\lambda': 'λ', '\\mu': 'μ', '\\Delta': 'Δ',
+        '\\varphi': 'φ', '\\phi': 'φ', '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ',
+        '\\Omega': 'Ω', '\\pm': '±', '\\times': '×', '\\cdot': '·', '\\circ': '°',
+        '\\le': '≤', '\\ge': '≥', '\\approx': '≈', '\\neq': '≠', '\\to': '→', '\\infty': '∞',
+        '\\cos': 'cos', '\\sin': 'sin', '\\tan': 'tan', '\\cot': 'cot'
+      };
+
+      function readBraceGroup(str, pos) {
+        if (pos >= str.length) return { content: '', next: pos };
+        if (str[pos] !== '{') {
+          // Đọc 1 lệnh \cmd hoặc 1 ký tự
+          if (str[pos] === '\\') {
+            const m = str.slice(pos).match(/^\\[a-zA-Z]+/);
+            if (m) return { content: m[0], next: pos + m[0].length };
           }
-          const col = sub.scoreColumn || 'KTTX 1';
-          if (map[key].cols[col] === null || map[key].cols[col] === undefined) {
-            map[key].cols[col] = sub.scores.total;
+          return { content: str[pos], next: pos + 1 };
+        }
+        let depth = 0, i = pos;
+        for (; i < str.length; i++) {
+          if (str[i] === '{') depth++;
+          else if (str[i] === '}') {
+            depth--;
+            if (depth === 0) return { content: str.slice(pos + 1, i), next: i + 1 };
           }
-        });
-        return Object.values(map).sort((a, b) => a.className.localeCompare(b.className) || a.name.localeCompare(b.name));
+        }
+        return { content: str.slice(pos + 1), next: str.length };
       }
 
-      function renderClassScoreboard() {
-        const tbody = document.getElementById('sheet-scoreboard-body');
-        if (!tbody) return;
-        const tabsWrap = document.getElementById('sheet-class-tabs');
-        if (tabsWrap) {
-          const baseClasses = ['12A6', '12A7', '11A5', '11A6', '11A11'];
-          const dynamicClasses = Array.from(new Set([
-            ...baseClasses,
-            ...inboxSubmissions.map(sub => (sub.student.className || '').trim().toUpperCase()).filter(Boolean)
-          ]));
-          tabsWrap.innerHTML = ['ALL', ...dynamicClasses].map(cls => {
-            const act = cls === activeSheetClass;
-            const label = cls === 'ALL' ? 'Tất cả' : cls;
-            return `<button type="button" data-sheet-class="${escapeHtml(cls)}" class="sheet-class-tab px-3 py-1.5 rounded-lg text-xs font-bold ${act ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}">${escapeHtml(label)}</button>`;
-          }).join('');
+      function latexToHtmlFragment(latex) {
+        let out = '';
+        let i = 0;
+        const s = String(latex || '').trim();
+        while (i < s.length) {
+          if (s.startsWith('\\frac', i)) {
+            const g1 = readBraceGroup(s, i + 5);
+            const g2 = readBraceGroup(s, g1.next);
+            out += `<span class="math-frac"><span class="math-num">${latexToHtmlFragment(g1.content)}</span><span class="math-den">${latexToHtmlFragment(g2.content)}</span></span>`;
+            i = g2.next;
+          } else if (s.startsWith('\\sqrt', i)) {
+            const g = readBraceGroup(s, i + 5);
+            out += `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-rad-body">${latexToHtmlFragment(g.content)}</span></span>`;
+            i = g.next;
+          } else if (s[i] === '^') {
+            const g = readBraceGroup(s, i + 1);
+            if (g.content === '\\circ') out += '<span class="math-rm">°</span>';
+            else out += `<sup>${latexToHtmlFragment(g.content)}</sup>`;
+            i = g.next;
+          } else if (s[i] === '_') {
+            const g = readBraceGroup(s, i + 1);
+            out += `<sub>${latexToHtmlFragment(g.content)}</sub>`;
+            i = g.next;
+          } else if (s[i] === '\\') {
+            const m = s.slice(i).match(/^\\[a-zA-Z]+/);
+            if (m) {
+              const sym = LATEX_SYM_MAP[m[0]];
+              if (sym) {
+                const isFn = /^(cos|sin|tan|cot)$/.test(sym);
+                out += isFn ? `<span class="math-rm">${sym}</span>` : `<span class="math-rm">${sym}</span>`;
+              } else {
+                out += escapeHtml(m[0].slice(1));
+              }
+              i += m[0].length;
+            } else {
+              out += escapeHtml(s[i]);
+              i++;
+            }
+          } else if (s[i] === '{' || s[i] === '}') {
+            i++;
+          } else {
+            const ch = s[i];
+            if (/[0-9=+\-(),.;:]/.test(ch)) out += `<span class="math-rm">${escapeHtml(ch)}</span>`;
+            else out += escapeHtml(ch);
+            i++;
+          }
         }
-        const rows = buildAggregatedClassRows(activeSheetClass);
-        if (rows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-xs text-slate-400">Chưa có học sinh nào của lớp này hoàn thành bài thi.</td></tr>`;
-          return;
-        }
-        tbody.innerHTML = rows.map((r, idx) => {
-          const vals = ['KTTX 1', 'KTTX 2', 'KTTX 3', 'KTTX 4'].map(k => r.cols[k]).filter(v => v !== null);
-          const avg = vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : '—';
-          const cell = v => v !== null ? `<span class="font-bold text-slate-900">${v.toFixed(2)}</span>` : '<span class="text-slate-300">—</span>';
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-2.5 px-3 text-slate-500 font-medium">${idx + 1}</td>
-              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(r.name)}<div class="text-[11px] font-normal text-slate-400">${escapeHtml(r.email)}</div></td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs">${escapeHtml(r.className)}</span></td>
-              <td class="py-2.5 px-3 text-center">${cell(r.cols['KTTX 1'])}</td>
-              <td class="py-2.5 px-3 text-center">${cell(r.cols['KTTX 2'])}</td>
-              <td class="py-2.5 px-3 text-center">${cell(r.cols['KTTX 3'])}</td>
-              <td class="py-2.5 px-3 text-center">${cell(r.cols['KTTX 4'])}</td>
-              <td class="py-2.5 px-3 text-center font-extrabold text-indigo-700">${avg}</td>
-            </tr>
-          `;
+        return out;
+      }
+
+      function renderMathTextHtml(text) {
+        const raw = String(text == null ? '' : text);
+        if (!raw.includes('$')) return escapeHtml(raw);
+        const parts = raw.split(/(\$[^$]+\$)/g);
+        return parts.map(part => {
+          if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+            return `<span class="math-eq">${latexToHtmlFragment(part.slice(1, -1))}</span>`;
+          }
+          return escapeHtml(part);
         }).join('');
       }
 
-      function renderInbox() {
-        updateInboxBadges();
-        renderClassScoreboard();
-        const listEl = document.getElementById('inbox-list');
-        if (inboxSubmissions.length === 0) {
-          listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Chưa có email nào.</div>`;
-          return;
+      function ommlRun(txt, sz = 24) {
+        if (!txt) return '';
+        return `<m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><m:t xml:space="preserve">${xmlEsc(txt)}</m:t></m:r>`;
+      }
+
+      function latexToOmmlInner(latex, sz = 24) {
+        let nodes = [];
+        let i = 0;
+        const s = String(latex || '').trim();
+        while (i < s.length) {
+          if (s.startsWith('\\frac', i)) {
+            const g1 = readBraceGroup(s, i + 5);
+            const g2 = readBraceGroup(s, g1.next);
+            nodes.push(`<m:f><m:num>${latexToOmmlInner(g1.content, sz)}</m:num><m:den>${latexToOmmlInner(g2.content, sz)}</m:den></m:f>`);
+            i = g2.next;
+          } else if (s.startsWith('\\sqrt', i)) {
+            const g = readBraceGroup(s, i + 5);
+            nodes.push(`<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${latexToOmmlInner(g.content, sz)}</m:e></m:rad>`);
+            i = g.next;
+          } else if (s[i] === '^' || s[i] === '_') {
+            const prev = nodes.length > 0 ? nodes.pop() : ommlRun('', sz);
+            let subXml = null, supXml = null;
+            while (i < s.length && (s[i] === '^' || s[i] === '_')) {
+              const op = s[i];
+              const g = readBraceGroup(s, i + 1);
+              if (op === '^') supXml = (g.content === '\\circ') ? ommlRun('°', sz) : latexToOmmlInner(g.content, sz);
+              else subXml = latexToOmmlInner(g.content, sz);
+              i = g.next;
+            }
+            if (subXml && supXml) nodes.push(`<m:sSubSup><m:e>${prev}</m:e><m:sub>${subXml}</m:sub><m:sup>${supXml}</m:sup></m:sSubSup>`);
+            else if (supXml) nodes.push(`<m:sSup><m:e>${prev}</m:e><m:sup>${supXml}</m:sup></m:sSup>`);
+            else if (subXml) nodes.push(`<m:sSub><m:e>${prev}</m:e><m:sub>${subXml}</m:sub></m:sSub>`);
+          } else if (s[i] === '\\') {
+            const m = s.slice(i).match(/^\\[a-zA-Z]+/);
+            if (m) {
+              const sym = LATEX_SYM_MAP[m[0]] || m[0].slice(1);
+              nodes.push(ommlRun(sym, sz));
+              i += m[0].length;
+            } else {
+              nodes.push(ommlRun(s[i], sz));
+              i++;
+            }
+          } else if (s[i] === '{' || s[i] === '}') {
+            i++;
+          } else {
+            nodes.push(ommlRun(s[i], sz));
+            i++;
+          }
         }
-        listEl.innerHTML = inboxSubmissions.map(sub => {
-          const active = sub.id === selectedInboxId;
-          return `
-            <button type="button" data-select-inbox="${sub.id}" class="w-full text-left p-4 transition ${active ? 'bg-indigo-50/80 border-l-4 border-indigo-600' : 'hover:bg-slate-50 border-l-4 border-transparent'}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(sub.student.name)} (${escapeHtml(sub.student.className)})</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 shrink-0">${sub.scores.total.toFixed(2)}đ</span>
-              </div>
-              <div class="text-xs text-slate-600 font-mono truncate mt-1">${escapeHtml(sub.emailSubject)}</div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
-                <span>Tự luận: <strong class="text-rose-600">${sub.scores.p4.toFixed(2)}đ</strong></span>
-                <span>${escapeHtml(sub.receivedAt)}</span>
-              </div>
-            </button>
-          `;
+        return nodes.join('');
+      }
+
+      function textWithMathToDocxXml(text, runOpts = {}) {
+        const sz = runOpts.size || 24;
+        const rPr = `<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${runOpts.bold ? '<w:b/>' : ''}${runOpts.italic ? '<w:i/>' : ''}${runOpts.underline ? '<w:u w:val="single"/>' : ''}${runOpts.color ? `<w:color w:val="${runOpts.color}"/>` : ''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>`;
+        const raw = String(text == null ? '' : text);
+        if (!raw.includes('$')) {
+          return `<w:r>${rPr}<w:t xml:space="preserve">${xmlEsc(raw)}</w:t></w:r>`;
+        }
+        return raw.split(/(\$[^$]+\$)/g).map(part => {
+          if (!part) return '';
+          if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+            return `<m:oMath>${latexToOmmlInner(part.slice(1, -1), sz)}</m:oMath>`;
+          }
+          return `<w:r>${rPr}<w:t xml:space="preserve">${xmlEsc(part)}</w:t></w:r>`;
         }).join('');
-
-        const selected = inboxSubmissions.find(s => s.id === selectedInboxId) || inboxSubmissions[0];
-        if (selected) renderInboxDetail(selected);
       }
 
-      function renderInboxDetail(sub) {
-        const panel = document.getElementById('inbox-detail-panel');
-        panel.innerHTML = `
-          <div class="space-y-5">
-            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-              <div>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold mb-1.5">
-                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Tự động chấm xong · ${escapeHtml(sub.gradingMode)}
-                </div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(sub.emailSubject)}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Từ: <strong>${escapeHtml(sub.student.name)}</strong> &lt;${escapeHtml(sub.student.email)}&gt; · ${escapeHtml(sub.receivedAt)}</p>
-              </div>
-              <div class="text-right">
-                <div class="text-xs text-slate-500">Tổng điểm 4 phần</div>
-                <div class="text-2xl font-extrabold text-indigo-700">${sub.scores.total.toFixed(2)} <span class="text-xs font-normal text-slate-400">/ 10</span></div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-4 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="text-[11px] text-slate-500">Phần I</div>
-                <div class="text-sm font-bold text-slate-900">${sub.scores.p1.toFixed(2)}</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="text-[11px] text-slate-500">Phần II</div>
-                <div class="text-sm font-bold text-slate-900">${sub.scores.p2.toFixed(2)}</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="text-[11px] text-slate-500">Phần III</div>
-                <div class="text-sm font-bold text-slate-900">${sub.scores.p3.toFixed(2)}</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
-                <div class="text-[11px] text-rose-600 font-semibold">Phần IV (Mail)</div>
-                <div class="text-sm font-bold text-rose-700">${sub.scores.p4.toFixed(2)}</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="space-y-2">
-                <div class="text-xs font-bold text-slate-600 uppercase">Ảnh đính kèm từ Email (${sub.photos.length})</div>
-                ${sub.photos.length > 0 ? sub.photos.map(ph => `
-                  <img src="${ph.dataUrl}" alt="${escapeHtml(ph.name)}" data-open-lightbox="true" class="w-full max-h-80 object-contain rounded-xl border border-slate-200 bg-slate-100 cursor-pointer">
-                `).join('') : '<div class="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Không có ảnh đính kèm</div>'}
-              </div>
-
-              <div class="space-y-3">
-                <div class="text-xs font-bold text-slate-600 uppercase">Kết quả tự chấm theo biểu điểm (GV có thể điều chỉnh)</div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
-                  <strong>OCR tóm tắt:</strong> ${escapeHtml(sub.essayGrading.ocrSummary)}
-                </div>
-                <div class="space-y-2">
-                  ${sub.essayGrading.items.map((it, idx) => `
-                    <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">
-                      <span class="text-slate-700 leading-snug">${escapeHtml(it.label)}</span>
-                      <div class="flex items-center gap-1 shrink-0">
-                        <input type="number" step="0.25" min="0" max="${it.max}" value="${it.earned}"
-                          data-override-sub="${sub.id}" data-override-idx="${idx}"
-                          class="rubric-score-input w-16 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold text-indigo-700">
-                        <span class="text-slate-400">/${it.max}</span>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
-                  <strong>Email phản hồi tự động đã gửi HS:</strong> ${escapeHtml(sub.essayGrading.feedback)}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-        lucide.createIcons();
+      function estimateDisplayLen(str) {
+        return String(str || '').replace(/\$[^$]+\$/g, m => {
+          const inner = m.slice(1, -1)
+            .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
+            .replace(/\\sqrt\{([^}]*)\}/g, '√$1')
+            .replace(/\\[a-zA-Z]+/g, 'x')
+            .replace(/[{}^_]/g, '');
+          return inner;
+        }).length;
       }
 
-      function exportSubmissionsCSV() {
-        const headers = ['STT', 'Ho_va_Ten', 'Lop', 'Email', 'KTTX_1', 'KTTX_2', 'KTTX_3', 'KTTX_4', 'Diem_TB'];
-        const agg = buildAggregatedClassRows(activeSheetClass);
-        const rows = agg.map((r, i) => {
-          const vals = ['KTTX 1', 'KTTX 2', 'KTTX 3', 'KTTX 4'].map(k => r.cols[k]).filter(v => v !== null);
-          const avg = vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : '';
+      function docxP(text, opts = {}) {
+        const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : '';
+        const spBefore = opts.before != null ? opts.before : 40;
+        const spAfter = opts.after != null ? opts.after : 80;
+        const sz = (opts.size || 24); // 24 half-points = 12pt
+        const tabsXml = Array.isArray(opts.tabs) && opts.tabs.length > 0
+          ? `<w:tabs>${opts.tabs.map(pos => `<w:tab w:val="left" w:pos="${pos}"/>`).join('')}</w:tabs>`
+          : '';
+        const indXml = opts.indent
+          ? `<w:ind${opts.indent.left ? ` w:left="${opts.indent.left}"` : ''}${opts.indent.hanging ? ` w:hanging="${opts.indent.hanging}"` : ''}/>`
+          : '';
+        const runs = Array.isArray(opts.runs)
+          ? opts.runs.map(r => {
+              if (r.tab) return '<w:r><w:tab/></w:r>';
+              return textWithMathToDocxXml(r.text, {
+                bold: r.bold, italic: r.italic, underline: r.underline, color: r.color, size: r.size || sz
+              });
+            }).join('')
+          : textWithMathToDocxXml(text, {
+              bold: opts.bold, italic: opts.italic, underline: opts.underline, color: opts.color, size: sz
+            });
+        return `<w:p><w:pPr>${align}${tabsXml}${indXml}<w:spacing w:before="${spBefore}" w:after="${spAfter}" w:line="276" w:lineRule="auto"/></w:pPr>${runs}</w:p>`;
+      }
+
+      function docxPageBreak() {
+        return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      }
+
+      // Canh chỉnh tab thông minh cho 4 phương án A, B, C, D (4 cột / 2x2 cột / 1 cột thụt lề treo) chuẩn đề thi THPT
+      function buildPart1OptionsDocxXml(options, ansIdx, includeAnswers) {
+        const letters = ['A', 'B', 'C', 'D'];
+        const cleanOpts = (options || []).slice(0, 4).map(o => cleanOptionText(o));
+        while (cleanOpts.length < 4) cleanOpts.push('');
+        const maxLen = Math.max(...cleanOpts.map(o => estimateDisplayLen(o)));
+        const makeOptRuns = (oi) => {
+          const isAns = includeAnswers && oi === ansIdx;
           return [
-            i + 1,
-            `"${r.name}"`,
-            `"${r.className}"`,
-            `"${r.email}"`,
-            r.cols['KTTX 1'] !== null ? r.cols['KTTX 1'].toFixed(2) : '',
-            r.cols['KTTX 2'] !== null ? r.cols['KTTX 2'].toFixed(2) : '',
-            r.cols['KTTX 3'] !== null ? r.cols['KTTX 3'].toFixed(2) : '',
-            r.cols['KTTX 4'] !== null ? r.cols['KTTX 4'].toFixed(2) : '',
-            avg
-          ].join(',');
+            { text: `${letters[oi]}. `, bold: true, underline: isAns, color: isAns ? 'DC2626' : '' },
+            { text: cleanOpts[oi], underline: isAns, color: isAns ? 'DC2626' : '' }
+          ];
+        };
+
+        // 1 dòng 4 cột đều nhau (khổ A4 vùng chữ 9355 twips -> 4 cột tại 0, 2340, 4680, 7020)
+        if (maxLen <= 18) {
+          return docxP('', {
+            tabs: [2340, 4680, 7020],
+            runs: [
+              ...makeOptRuns(0), { tab: true },
+              ...makeOptRuns(1), { tab: true },
+              ...makeOptRuns(2), { tab: true },
+              ...makeOptRuns(3)
+            ],
+            before: 20, after: 50
+          });
+        }
+
+        // 2 dòng x 2 cột đều nhau (tab giữa trang tại 4680 twips)
+        if (maxLen <= 40) {
+          return (
+            docxP('', {
+              tabs: [4680],
+              runs: [...makeOptRuns(0), { tab: true }, ...makeOptRuns(1)],
+              before: 20, after: 30
+            }) +
+            docxP('', {
+              tabs: [4680],
+              runs: [...makeOptRuns(2), { tab: true }, ...makeOptRuns(3)],
+              before: 10, after: 50
+            })
+          );
+        }
+
+        // 4 dòng riêng với thụt lề treo thẳng hàng đẹp
+        return [0, 1, 2, 3].map(oi => docxP('', {
+          tabs: [420],
+          indent: { left: 420, hanging: 420 },
+          runs: [
+            { text: `${letters[oi]}.`, bold: true, underline: includeAnswers && oi === ansIdx, color: (includeAnswers && oi === ansIdx) ? 'DC2626' : '' },
+            { tab: true },
+            { text: cleanOpts[oi], underline: includeAnswers && oi === ansIdx, color: (includeAnswers && oi === ansIdx) ? 'DC2626' : '' }
+          ],
+          before: 15, after: 25
+        })).join('');
+      }
+
+      function buildSingleCodeDocxXml(code, vb, includeAnswers) {
+        const schoolHdr = (document.getElementById('shuf-header-school')?.value || 'TRƯỜNG THPT VÕ THỊ SÁU · TỔ VẬT LÍ – CÔNG NGHỆ').trim();
+        const examHdr = (document.getElementById('shuf-header-exam')?.value || config.examTitle || 'ĐỀ KIỂM TRA MÔN VẬT LÝ').trim();
+        let xml = '';
+
+        xml += docxP(schoolHdr, { align: 'center', bold: true, size: 22, after: 40 });
+        xml += docxP(examHdr.toUpperCase(), { align: 'center', bold: true, size: 28, color: '1E3A8A', after: 40 });
+        xml += docxP(`Thời gian làm bài: ${config.durationMinutes || 45} phút  |  MÃ ĐỀ: ${code}${includeAnswers ? ' (CÓ ĐÁP ÁN)' : ''}`, { align: 'center', bold: true, italic: true, size: 24, after: 120 });
+        xml += docxP('Họ và tên học sinh: ....................................................  Lớp: ................  SBD: ................', { size: 24, after: 180 });
+
+        // PHẦN I
+        if (vb.part1 && vb.part1.length > 0) {
+          xml += docxP(`PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${vb.part1.length} câu).`, { bold: true, size: 24, color: '1E3A8A', before: 120, after: 80 });
+          vb.part1.forEach((q, idx) => {
+            xml += docxP('', {
+              runs: [
+                { text: `Câu ${idx + 1}: `, bold: true },
+                { text: cleanQuestionText(q.text) }
+              ],
+              before: 60, after: 35
+            });
+            xml += buildPart1OptionsDocxXml(q.options, q.answer, includeAnswers);
+          });
+        }
+
+        // PHẦN II
+        if (vb.part2 && vb.part2.length > 0) {
+          xml += docxP(`PHẦN II. Câu trắc nghiệm đúng sai (${vb.part2.length} câu).`, { bold: true, size: 24, color: '047857', before: 160, after: 80 });
+          vb.part2.forEach((q, idx) => {
+            xml += docxP('', {
+              runs: [
+                { text: `Câu ${idx + 1}: `, bold: true },
+                { text: cleanQuestionText(q.text) }
+              ],
+              before: 60, after: 40
+            });
+            (q.statements || []).forEach(st => {
+              const tag = includeAnswers ? (st.answer ? ' [Đúng]' : ' [Sai]') : '';
+              xml += docxP('', {
+                tabs: [420],
+                indent: { left: 420, hanging: 420 },
+                runs: [
+                  { text: `${st.key})`, bold: true },
+                  { tab: true },
+                  { text: cleanOptionText(st.text) },
+                  ...(tag ? [{ text: tag, bold: true, color: st.answer ? '047857' : 'DC2626' }] : [])
+                ],
+                before: 20, after: 30
+              });
+            });
+          });
+        }
+
+        // PHẦN III
+        if (vb.part3 && vb.part3.length > 0) {
+          xml += docxP(`PHẦN III. Câu trắc nghiệm trả lời ngắn (${vb.part3.length} câu).`, { bold: true, size: 24, color: 'B45309', before: 160, after: 80 });
+          vb.part3.forEach((q, idx) => {
+            xml += docxP('', {
+              runs: [
+                { text: `Câu ${idx + 1}: `, bold: true },
+                { text: cleanQuestionText(q.text) }
+              ],
+              before: 60, after: 40
+            });
+            if (includeAnswers) {
+              xml += docxP(`   → Đáp án: ${q.answer} ${q.unit || ''}`, { bold: true, color: 'B45309', before: 10, after: 40 });
+            }
+          });
+        }
+
+        // PHẦN IV
+        if (vb.part4 && vb.part4.length > 0) {
+          xml += docxP(`PHẦN IV. Tự luận (${vb.part4.length} câu).`, { bold: true, size: 24, color: 'BE123C', before: 160, after: 80 });
+          vb.part4.forEach((q, idx) => {
+            xml += docxP('', {
+              runs: [
+                { text: `Câu ${idx + 1} (${Number(q.maxScore || 1.5).toFixed(1).replace('.', ',')} điểm): `, bold: true },
+                { text: cleanQuestionText(q.text) }
+              ],
+              before: 60, after: 40
+            });
+            if (includeAnswers && q.rubric && q.rubric.length > 0) {
+              q.rubric.forEach(r => {
+                xml += docxP(`   • ${r.label} (${r.points}đ)`, { italic: true, color: '475569', before: 15, after: 25 });
+              });
+            }
+          });
+        }
+
+        xml += docxP('--- HẾT ---', { align: 'center', bold: true, before: 160, after: 60 });
+        return xml;
+      }
+
+      function buildAnswerKeysDocxXml(codes) {
+        const letters = ['A', 'B', 'C', 'D'];
+        let xml = docxP('BẢNG ĐÁP ÁN & HƯỚNG DẪN CHẤM CÁC MÃ ĐỀ', { align: 'center', bold: true, size: 28, color: '1E3A8A', before: 80, after: 140 });
+        codes.forEach(code => {
+          const vb = examVariants[code];
+          if (!vb) return;
+          xml += docxP(`MÃ ĐỀ ${code}`, { bold: true, size: 24, color: 'DC2626', before: 140, after: 60 });
+          if (vb.part1 && vb.part1.length) {
+            // Chia từng hàng 5 đáp án có canh tab đều đẹp
+            for (let i = 0; i < vb.part1.length; i += 5) {
+              const chunk = vb.part1.slice(i, i + 5);
+              const runs = [];
+              chunk.forEach((q, ci) => {
+                if (ci > 0) runs.push({ tab: true });
+                runs.push({ text: `Câu ${i + ci + 1}: `, bold: true });
+                runs.push({ text: letters[q.answer] || 'A', bold: true, color: '1E3A8A' });
+              });
+              xml += docxP('', { tabs: [1850, 3700, 5550, 7400], runs, before: 15, after: 25 });
+            }
+          }
+          if (vb.part2 && vb.part2.length) {
+            const p2Str = vb.part2.map((q, i) => `Câu ${i + 1}: ${q.statements.map(st => `${st.key}-${st.answer ? 'Đ' : 'S'}`).join(', ')}`).join('  |  ');
+            xml += docxP(`Phần II (Đúng/Sai): ${p2Str}`, { before: 25, after: 40 });
+          }
+          if (vb.part3 && vb.part3.length) {
+            const p3Str = vb.part3.map((q, i) => `Câu ${i + 1}: ${q.answer}${q.unit ? ' ' + q.unit : ''}`).join('  |  ');
+            xml += docxP(`Phần III (Trả lời ngắn): ${p3Str}`, { before: 20, after: 40 });
+          }
+          if (vb.part4 && vb.part4.length) {
+            xml += docxP('Phần IV (Biểu điểm tự luận):', { bold: true, before: 30, after: 30 });
+            vb.part4.forEach((q, idx) => {
+              xml += docxP(`  Câu ${idx + 1} (${q.maxScore}đ): ` + (q.rubric || []).map(r => `${r.label} (${r.points}đ)`).join('; '), { before: 15, after: 30 });
+            });
+          }
         });
-        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        return xml;
+      }
+
+      async function downloadDocxFromBodyXml(bodyXml, filename) {
+        if (typeof window.JSZip === 'undefined') {
+          showToast('Thư viện xuất Word (.docx) chưa tải xong. Vui lòng kiểm tra kết nối mạng.', 'error');
+          return;
+        }
+        const zip = new window.JSZip();
+        zip.file('[Content_Types].xml',
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+          '</Types>'
+        );
+        zip.folder('_rels').file('.rels',
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+          '</Relationships>'
+        );
+        zip.folder('word').file('document.xml',
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">' +
+          '<w:body>' + bodyXml +
+          '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1417"/></w:sectPr>' +
+          '</w:body></w:document>'
+        );
+        const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `bang_diem_${activeSheetClass === 'ALL' ? 'tat_ca_lop' : activeSheetClass}_KTTX.csv`;
+        a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Đã tải xuống bảng điểm KTTX 1-4 (.CSV)!', 'success');
+        showToast(`Đã xuất file Word "${filename}" thành công!`, 'success');
+      }
+
+      async function runShuffleFromTab() {
+        const startCode = Math.min(900, Math.max(100, parseInt(document.getElementById('shuf-start-code').value, 10) || 101));
+        const count = Math.min(24, Math.max(2, parseInt(document.getElementById('shuf-count').value, 10) || 4));
+        const doP1 = document.getElementById('shuf-opt-p1').checked;
+        const doP2 = document.getElementById('shuf-opt-p2').checked;
+        const doP3 = document.getElementById('shuf-opt-p3').checked;
+        const runBtn = document.getElementById('run-shuffle-tab-btn');
+        const origBtnHtml = runBtn ? runBtn.innerHTML : '';
+
+        if (runBtn) {
+          runBtn.disabled = true;
+          runBtn.innerHTML = '<span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin inline-block"></span> Đang trộn đề...';
+        }
+
+        const waitMs = ms => new Promise(r => setTimeout(r, ms));
+        const endCode = startCode + count - 1;
+        const renderStep = (activeIdx, pct, extraLine = '') => {
+          const steps = [
+            `Khóa đáp án gốc & khởi tạo ${count} mã đề (${startCode} – ${endCode})`,
+            'Đảo thứ tự câu hỏi & hoán vị phương án A, B, C, D / ý a, b, c, d',
+            'Tính lại bảng đáp án chuẩn & định dạng canh tab xuất Word (.docx)'
+          ];
+          const stepsHtml = steps.map((st, idx) => {
+            if (idx < activeIdx) return `<div class="flex items-center gap-2 text-emerald-700 font-medium"><span>✓</span><span>${escapeHtml(st)}</span></div>`;
+            if (idx === activeIdx) return `<div class="flex items-center gap-2 text-indigo-700 font-semibold"><span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping shrink-0"></span><span>${escapeHtml(st)}</span></div>`;
+            return `<div class="flex items-center gap-2 text-slate-400"><span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span><span>${escapeHtml(st)}</span></div>`;
+          }).join('') + (extraLine ? `<div class="pt-1.5 mt-1 border-t border-slate-200 text-[11px] font-semibold text-indigo-700">${escapeHtml(extraLine)}</div>` : '');
+          showLoadingOverlay(
+            `Đang trộn ${count} mã đề Vật Lý...`,
+            `Bộ mã đề ${startCode} – ${endCode} · Giữ nguyên công thức & đáp án`,
+            pct,
+            stepsHtml
+          );
+        };
+
+        try {
+          renderStep(0, 22, `Đang nạp đề gốc (${examBank.part1.length + examBank.part2.length + examBank.part3.length + examBank.part4.length} câu)...`);
+          await waitMs(380);
+
+          const shuffled = {};
+          for (let i = 0; i < count; i++) {
+            const code = String(startCode + i);
+            const seed = startCode + i * 17;
+            const b = cloneDeep(examBank);
+            if (i > 0) {
+              if (doP1 && b.part1.length > 0) {
+                b.part1 = shuffleArray(b.part1, seed).map((q, qi) => {
+                  const nq = cloneDeep(q);
+                  const tagged = nq.options.map((text, oi) => ({ text: cleanOptionText(text), isCorrect: oi === nq.answer }));
+                  const sh = shuffleArray(tagged, seed + qi * 37);
+                  nq.options = sh.map(x => x.text);
+                  nq.answer = sh.findIndex(x => x.isCorrect);
+                  return nq;
+                });
+              }
+              if (doP2 && b.part2.length > 0) {
+                b.part2 = shuffleArray(b.part2, seed + 11).map((q, qi) => {
+                  const nq = cloneDeep(q);
+                  const shSt = shuffleArray(nq.statements, seed + qi * 23);
+                  const keys = ['a', 'b', 'c', 'd'];
+                  nq.statements = shSt.map((st, si) => ({ key: keys[si], text: cleanOptionText(st.text), answer: st.answer }));
+                  return nq;
+                });
+              }
+              if (doP3 && b.part3.length > 0) {
+                b.part3 = shuffleArray(b.part3, seed + 19);
+              }
+            }
+            shuffled[code] = b;
+            if (i === 0 || i === Math.floor(count / 2) || i === count - 1) {
+              const pct = Math.min(78, 35 + Math.round(((i + 1) / count) * 43));
+              renderStep(1, pct, `Đang sinh Mã đề ${code} (${i + 1}/${count})...`);
+              await waitMs(220);
+            }
+          }
+
+          renderStep(2, 92, 'Đang kiểm tra khớp bảng đáp án & đồng bộ hệ thống...');
+          examVariants = shuffled;
+          saveExamVariants();
+          saveConfig({ examCodeCount: count });
+          await waitMs(320);
+
+          renderStep(3, 100, `✓ Đã tạo xong ${count} mã đề (${startCode} – ${endCode})!`);
+          await waitMs(260);
+        } finally {
+          hideLoadingOverlay();
+          if (runBtn) {
+            runBtn.disabled = false;
+            runBtn.innerHTML = origBtnHtml;
+            lucide.createIcons();
+          }
+        }
+
+        renderShuffleTab();
+        syncExamToStudents(true, true);
+        const exportBar = document.getElementById('shuf-export-bar');
+        if (exportBar) exportBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast(`Đã trộn xong ${count} mã đề (${startCode} – ${endCode})! Bấm nút xuất .docx để tải về in.`, 'success');
+      }
+
+      let shufReviewPartFilter = 'all';
+      let shufReviewOnlyIssues = false;
+      let shufEditingKey = null; // format: "p1:0", "p2:1", "p3:0", "p4:0"
+      const MATH_QUICK_SYMBOLS = ['π', 'ω', 'λ', 'μ', 'Δ', 'φ', '√', '²', '³', '⁻³', '⁸', '₁', '₂', '±', '×', '°', '½'];
+
+      function getQuestionIssueReason(partNum, q) {
+        const hasFormulaPlaceholder = s => /\[Công thức/i.test(String(s || ''));
+        if (partNum === 1) {
+          const allText = [q.text, ...(q.options || [])].join(' ');
+          if (hasFormulaPlaceholder(allText)) return 'Có công thức MathType / trống — bấm Sửa để điền lại';
+          if (!q.options || q.options.length < 4 || q.options.some(o => !String(o || '').trim())) return 'Thiếu phương án A/B/C/D';
+          return '';
+        }
+        if (partNum === 2) {
+          const allText = [q.text, ...(q.statements || []).map(st => st.text)].join(' ');
+          if (hasFormulaPlaceholder(allText)) return 'Có công thức MathType / trống — bấm Sửa để điền lại';
+          if (!q.statements || q.statements.length < 4) return 'Chưa đủ 4 ý a, b, c, d';
+          return '';
+        }
+        if (partNum === 3) {
+          if (hasFormulaPlaceholder(q.text)) return 'Có công thức MathType — bấm Sửa để kiểm tra';
+          if (String(q.answer || '').trim() === '') return 'Chưa có đáp án số';
+          return '';
+        }
+        if (partNum === 4) {
+          if (hasFormulaPlaceholder(q.text)) return 'Có công thức MathType — bấm Sửa để kiểm tra';
+          return '';
+        }
+        return '';
+      }
+
+      function buildMathToolbarHtml() {
+        return `<div class="flex flex-wrap items-center gap-1 pt-1">
+          <button type="button" data-open-eq-editor="1" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs mr-1 transition">
+            <span class="font-serif italic">fx</span> Công thức Equation
+          </button>
+          <span class="text-[10px] text-slate-400 mr-0.5">Ký hiệu nhanh:</span>
+          ${MATH_QUICK_SYMBOLS.map(sym => `<button type="button" data-insert-sym="${sym}" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-xs font-semibold border border-slate-200 transition">${sym}</button>`).join('')}
+        </div>`;
+      }
+
+      function renderShuffleSourcePreview() {
+        const listEl = document.getElementById('shuf-preview-editor-list');
+        if (!listEl) return;
+
+        // Cập nhật số lượng trên các nút lọc phần
+        const tabWrap = document.getElementById('shuf-review-part-tabs');
+        const totalAll = examBank.part1.length + examBank.part2.length + examBank.part3.length + examBank.part4.length;
+        if (tabWrap) {
+          const labels = {
+            all: `Tất cả (${totalAll})`,
+            1: `Phần I (${examBank.part1.length})`,
+            2: `Phần II (${examBank.part2.length})`,
+            3: `Phần III (${examBank.part3.length})`,
+            4: `Phần IV (${examBank.part4.length})`
+          };
+          tabWrap.querySelectorAll('[data-shuf-part]').forEach(btn => {
+            const p = btn.dataset.shufPart;
+            btn.textContent = labels[p];
+            const active = (p === String(shufReviewPartFilter));
+            btn.className = active
+              ? 'px-3 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white transition'
+              : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+          });
+        }
+
+        // Gom toàn bộ câu hỏi và kiểm tra lỗi
+        const items = [];
+        [1, 2, 3, 4].forEach(pNum => {
+          (examBank[`part${pNum}`] || []).forEach((q, idx) => {
+            const issue = getQuestionIssueReason(pNum, q);
+            items.push({ partNum: pNum, idx, key: `p${pNum}:${idx}`, q, issue });
+          });
+        });
+
+        const issueItems = items.filter(it => it.issue);
+        const badgeEl = document.getElementById('shuf-review-status-badge');
+        const issueBtn = document.getElementById('shuf-filter-issues-btn');
+        const bannerEl = document.getElementById('shuf-issue-banner');
+        const bannerTxt = document.getElementById('shuf-issue-banner-text');
+
+        if (issueItems.length > 0) {
+          if (badgeEl) {
+            badgeEl.textContent = `⚠ ${issueItems.length} câu cần kiểm tra`;
+            badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900';
+          }
+          if (issueBtn) {
+            issueBtn.classList.remove('hidden');
+            issueBtn.textContent = shufReviewOnlyIssues ? 'Hiện tất cả câu' : `⚠ Chỉ xem câu cần sửa (${issueItems.length})`;
+          }
+          if (bannerEl && bannerTxt) {
+            bannerEl.classList.remove('hidden');
+            const summaryList = issueItems.slice(0, 6).map(it => `Phần ${['I','II','III','IV'][it.partNum - 1]} - Câu ${it.idx + 1}`).join(', ');
+            bannerTxt.innerHTML = `Phát hiện <strong>${issueItems.length} câu</strong> có công thức MathType hoặc thiếu dữ liệu (${summaryList}${issueItems.length > 6 ? '...' : ''}). Thầy bấm nút <strong>Sửa</strong> ở từng câu để điền lại công thức trước khi bấm <strong>Trộn đề ngay</strong>.`;
+          }
+        } else {
+          shufReviewOnlyIssues = false;
+          if (badgeEl) {
+            badgeEl.textContent = `✓ Đủ ${totalAll} câu · Sẵn sàng trộn`;
+            badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+          }
+          if (issueBtn) issueBtn.classList.add('hidden');
+          if (bannerEl) bannerEl.classList.add('hidden');
+        }
+
+        const filtered = items.filter(it => {
+          if (shufReviewPartFilter !== 'all' && String(it.partNum) !== String(shufReviewPartFilter)) return false;
+          if (shufReviewOnlyIssues && !it.issue) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">Không có câu hỏi nào trong mục này. Bấm <strong>+ Thêm câu</strong> để bổ sung nếu cần.</div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        const roman = ['I', 'II', 'III', 'IV'];
+        const letters = ['A', 'B', 'C', 'D'];
+
+        listEl.innerHTML = filtered.map(it => {
+          const { partNum, idx, key, q, issue } = it;
+          const isEditing = (shufEditingKey === key);
+          const borderCls = issue ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white';
+
+          if (isEditing) {
+            let bodyEditor = '';
+            if (partNum === 1) {
+              bodyEditor = `
+                <div class="space-y-2">
+                  <label class="block text-[11px] font-semibold text-slate-600">Nội dung câu hỏi (Phần I · Câu ${idx + 1})</label>
+                  <textarea id="shuf-ed-text" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(q.text)}</textarea>
+                  ${buildMathToolbarHtml()}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    ${[0,1,2,3].map(oi => `
+                      <div class="flex items-center gap-1.5 p-1.5 rounded-xl border ${q.answer === oi ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-white'}">
+                        <input type="radio" name="shuf-ed-p1-ans" value="${oi}" ${q.answer === oi ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 cursor-pointer" title="Chọn làm đáp án đúng">
+                        <span class="text-xs font-extrabold text-slate-700 w-4">${letters[oi]}.</span>
+                        <input type="text" data-shuf-ed-opt="${oi}" value="${escapeHtml(cleanOptionText((q.options || [])[oi] || ''))}" class="flex-1 px-2 py-1 text-xs bg-transparent outline-none">
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            } else if (partNum === 2) {
+              bodyEditor = `
+                <div class="space-y-2">
+                  <label class="block text-[11px] font-semibold text-slate-600">Nội dung dẫn đề (Phần II · Câu ${idx + 1})</label>
+                  <textarea id="shuf-ed-text" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(q.text)}</textarea>
+                  ${buildMathToolbarHtml()}
+                  <div class="space-y-1.5 pt-1">
+                    ${(q.statements || []).map((st, si) => `
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-700 w-5">${st.key})</span>
+                        <input type="text" data-shuf-ed-st="${si}" value="${escapeHtml(st.text)}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select data-shuf-ed-st-ans="${si}" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold ${st.answer ? 'text-emerald-700' : 'text-rose-700'}">
+                          <option value="true" ${st.answer ? 'selected' : ''}>Đúng</option>
+                          <option value="false" ${!st.answer ? 'selected' : ''}>Sai</option>
+                        </select>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            } else if (partNum === 3) {
+              bodyEditor = `
+                <div class="space-y-2">
+                  <label class="block text-[11px] font-semibold text-slate-600">Nội dung câu hỏi (Phần III · Câu ${idx + 1})</label>
+                  <textarea id="shuf-ed-text" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(q.text)}</textarea>
+                  ${buildMathToolbarHtml()}
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Đáp án số</label>
+                      <input type="text" id="shuf-ed-p3-ans" value="${escapeHtml(q.answer || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-emerald-700">
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Đơn vị (nếu có)</label>
+                      <input type="text" id="shuf-ed-p3-unit" value="${escapeHtml(q.unit || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                    </div>
+                  </div>
+                </div>
+              `;
+            } else {
+              bodyEditor = `
+                <div class="space-y-2">
+                  <label class="block text-[11px] font-semibold text-slate-600">Nội dung câu tự luận (Phần IV · Câu ${idx + 1})</label>
+                  <textarea id="shuf-ed-text" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(q.text)}</textarea>
+                  ${buildMathToolbarHtml()}
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Điểm tối đa</label>
+                    <input type="number" step="0.25" id="shuf-ed-p4-score" value="${q.maxScore || 1.5}" class="w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold">
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="p-3.5 rounded-xl border-2 border-indigo-400 bg-indigo-50/30 space-y-3" data-shuf-editor-card="${key}">
+                ${bodyEditor}
+                <div class="flex items-center justify-end gap-2 pt-1">
+                  <button type="button" data-shuf-cancel-edit="1" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold">Hủy</button>
+                  <button type="button" data-shuf-save-edit="${key}" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Lưu chỉnh sửa
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          // Chế độ xem trước
+          let contentHtml = '';
+          if (partNum === 1) {
+            contentHtml = `
+              <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-xs">
+                ${(q.options || []).map((opt, oi) => {
+                  const isAns = (oi === q.answer);
+                  return `<div class="px-2.5 py-1 rounded-lg border ${isAns ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold' : 'border-slate-100 bg-slate-50/70 text-slate-700'}"><span class="${isAns ? 'underline font-extrabold' : 'font-bold'}">${letters[oi]}.</span> ${renderMathTextHtml(cleanOptionText(opt))}</div>`;
+                }).join('')}
+              </div>
+            `;
+          } else if (partNum === 2) {
+            contentHtml = `
+              <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              <div class="space-y-1 pt-1 text-xs">
+                ${(q.statements || []).map(st => `
+                  <div class="flex items-start justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50/80 border border-slate-100">
+                    <span class="text-slate-700"><strong>${st.key})</strong> ${renderMathTextHtml(st.text)}</span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${st.answer ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${st.answer ? 'Đúng' : 'Sai'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          } else if (partNum === 3) {
+            contentHtml = `
+              <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              <div class="text-xs text-emerald-800 font-semibold pt-1">Đáp án: <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">${escapeHtml(q.answer)}${q.unit ? ' ' + escapeHtml(q.unit) : ''}</span></div>
+            `;
+          } else {
+            contentHtml = `
+              <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug whitespace-pre-line">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              <div class="text-xs text-indigo-700 font-semibold pt-1">Tự luận · Điểm tối đa: ${q.maxScore || 1.5}đ</div>
+            `;
+          }
+
+          return `
+            <div class="p-3 rounded-xl border ${borderCls} space-y-1.5 transition hover:border-indigo-300">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">Phần ${roman[partNum - 1]} · Câu ${idx + 1}</span>
+                  ${issue ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-semibold">⚠ ${escapeHtml(issue)}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-shuf-edit="${key}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="pencil" class="w-3 h-3"></i> Sửa
+                  </button>
+                  <button type="button" data-shuf-del="${key}" class="p-1 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-400 transition" title="Xóa câu này">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              ${contentHtml}
+            </div>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      }
+
+      function renderShuffleTab() {
+        const m = getBankMetrics();
+        const partCount = examBank.part4.length > 0 ? 4 : 3;
+        const sumEl = document.getElementById('shuf-source-summary');
+        if (sumEl) {
+          sumEl.innerHTML = `Đề gốc hiện tại (<strong>${partCount} phần</strong> · ${m.totalPts.toFixed(2).replace('.', ',')}đ):<br>P.I: <b>${examBank.part1.length}</b> · P.II: <b>${examBank.part2.length}</b> · P.III: <b>${examBank.part3.length}</b>${partCount === 4 ? ` · P.IV: <b>${examBank.part4.length}</b>` : ''}`;
+        }
+
+        renderShuffleSourcePreview();
+
+        const codes = Object.keys(examVariants || {}).sort();
+        const exportBar = document.getElementById('shuf-export-bar');
+        const grid = document.getElementById('shuf-codes-grid');
+        if (!grid) return;
+
+        if (codes.length === 0) {
+          if (exportBar) exportBar.classList.add('hidden');
+          grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-4 p-10 text-center text-xs sm:text-sm text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Bấm <strong>Trộn đề ngay</strong> để tạo bộ mã đề từ đề gốc và xuất ra file Word (.docx).</div>`;
+          return;
+        }
+
+        if (exportBar) exportBar.classList.remove('hidden');
+        document.getElementById('shuf-result-summary').textContent = `Đã tạo ${codes.length} mã đề (${codes[0]} – ${codes[codes.length - 1]}) · Sẵn sàng xuất file Word (.docx) hoặc cho HS thi online!`;
+
+        grid.innerHTML = codes.map((code, idx) => {
+          const vb = examVariants[code];
+          const pCnt = (vb.part4 && vb.part4.length > 0) ? 4 : 3;
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3 hover:border-indigo-300 transition">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-extrabold text-xs">Mã đề ${code}</span>
+                <span class="text-[11px] font-medium text-slate-400">${idx === 0 ? 'Đề gốc' : 'Đã trộn'} · ${pCnt} phần</span>
+              </div>
+              <div class="text-xs text-slate-600">
+                P.I: <b>${vb.part1.length}</b> · P.II: <b>${vb.part2.length}</b> · P.III: <b>${vb.part3.length}</b>${pCnt === 4 ? ` · P.IV: <b>${vb.part4.length}</b>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 pt-1">
+                <button type="button" data-dl-docx-code="${code}" class="flex-1 py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1 transition">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Tải .docx
+                </button>
+                <button type="button" data-preview-shuf-code="${code}" class="py-1.5 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition" title="Xem trước">
+                  Xem
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
       }
 
       // ============================================================
@@ -4627,7 +6127,12 @@ function goiGeminiChamAnh(imageBlobs) {
         document.getElementById('overview-p1-meta').textContent = `${examBank.part1.length} câu · ${m.p1Pts.toFixed(2).replace('.', ',')} điểm`;
         document.getElementById('overview-p2-meta').textContent = `${examBank.part2.length} câu (${examBank.part2.length * 4} ý) · ${m.p2Pts.toFixed(1).replace('.', ',')} điểm`;
         document.getElementById('overview-p3-meta').textContent = `${examBank.part3.length} câu · ${m.p3Pts.toFixed(1).replace('.', ',')} điểm`;
-        document.getElementById('overview-p4-meta').textContent = `${examBank.part4.length} câu · ${m.p4Pts.toFixed(1).replace('.', ',')} điểm`;
+        const hasP4 = examBank.part4.length > 0;
+        document.getElementById('overview-p4-meta').textContent = hasP4 ? `${examBank.part4.length} câu · ${m.p4Pts.toFixed(1).replace('.', ',')} điểm` : 'Không có (Đề 3 phần)';
+        const p4Card = document.getElementById('overview-p4-card');
+        if (p4Card) p4Card.classList.toggle('opacity-50', !hasP4);
+        const p4Info = document.getElementById('start-p4-info-banner');
+        if (p4Info) p4Info.classList.toggle('hidden', !hasP4);
 
         const codeEl = document.getElementById('apps-script-code');
         if (codeEl) codeEl.textContent = generateAppsScriptCode();
@@ -4784,7 +6289,9 @@ function goiGeminiChamAnh(imageBlobs) {
           if (currentPart > 1) switchPart(currentPart - 1);
         });
         document.getElementById('next-part-btn').addEventListener('click', () => {
-          if (currentPart < 4) switchPart(currentPart + 1);
+          const curB = examState.activeBank || examBank;
+          const maxPart = (curB.part4 && curB.part4.length > 0) ? 4 : 3;
+          if (currentPart < maxPart) switchPart(currentPart + 1);
           else openSubmitModal();
         });
 
@@ -5011,6 +6518,8 @@ function goiGeminiChamAnh(imageBlobs) {
           }
         });
 
+        document.getElementById('shuffle-codes-btn').addEventListener('click', () => shuffleExamIntoCodes(false));
+        document.getElementById('view-answer-key-table-btn').addEventListener('click', openAnswerKeyTableModal);
         document.getElementById('generate-variants-btn').addEventListener('click', generateEquivalentExamVariants);
         document.getElementById('clear-variants-btn').addEventListener('click', () => {
           examVariants = {};
@@ -5037,13 +6546,6 @@ function goiGeminiChamAnh(imageBlobs) {
           saveConfig({ scoreColumn: e.target.value });
           if (config.autoSync) syncExamToStudents(false, false);
           else syncConfigAndBankToUI();
-        });
-        document.getElementById('sheet-class-tabs').addEventListener('click', e => {
-          const btn = e.target.closest('.sheet-class-tab');
-          if (btn) {
-            activeSheetClass = btn.dataset.sheetClass;
-            renderClassScoreboard();
-          }
         });
         document.getElementById('author-exam-title').addEventListener('change', e => {
           saveConfig({ examTitle: e.target.value.trim() || DEFAULT_CONFIG.examTitle });
@@ -5155,10 +6657,11 @@ function goiGeminiChamAnh(imageBlobs) {
               return;
             }
             if (examBank.part1.length === 0) return;
-            showToast('🤖 AI đang phân tích & giải chính xác toàn bộ Phần I...', 'info');
+            startAiWaitingAnimation('AI đang giải Phần I (Trắc nghiệm)', `Đang tính toán ${examBank.part1.length} câu trắc nghiệm Vật Lý`, ['Đang đọc nội dung và 4 phương án A/B/C/D...', 'AI đang suy luận & tính toán từng câu...', 'Đang chốt đáp án đúng & lời giải ngắn...']);
             const qList = examBank.part1.map((item, i) => `Câu ${i + 1}: ${item.text}\nA. ${item.options[0]}\nB. ${item.options[1]}\nC. ${item.options[2]}\nD. ${item.options[3]}`).join('\n\n');
             const p1Prompt = `Bạn là giáo viên Vật lí THPT giỏi. Hãy giải chính xác từng câu trắc nghiệm sau. Với mỗi câu, PHẢI giải thích/tính toán trong "explain" TRƯỚC rồi mới chọn "answerLetter" ("A", "B", "C" hoặc "D"). CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "...", "answerLetter": "B"}]}:\n\n${qList}`;
             const res = await callGeminiJson([{ text: p1Prompt }]);
+            stopAiWaitingAnimation();
             if (res.ok && res.json && Array.isArray(res.json.answers)) {
               res.json.answers.forEach((a, idx) => {
                 const target = examBank.part1[a.index != null ? a.index : idx];
@@ -5181,10 +6684,11 @@ function goiGeminiChamAnh(imageBlobs) {
               return;
             }
             if (examBank.part2.length === 0) return;
-            showToast('🤖 AI đang phân tích từng ý Đúng/Sai của Phần II...', 'info');
+            startAiWaitingAnimation('AI đang giải Phần II (Đúng / Sai)', `Đang kiểm chứng ${examBank.part2.length} câu (${examBank.part2.length * 4} mệnh đề)`, ['Đang phân tích dữ kiện bài toán...', 'AI đang kiểm tra tính Đúng/Sai từng ý a, b, c, d...', 'Đang tổng hợp đáp án & lời giải...']);
             const qList = examBank.part2.map((item, i) => `Câu ${i + 1}: ${item.text}\n` + item.statements.map(st => `${st.key}) ${st.text}`).join('\n')).join('\n\n');
             const p2Prompt = `Bạn là giáo viên Vật lí THPT giỏi. Hãy giải chi tiết từng ý a, b, c, d của các câu Đúng/Sai sau. PHẢI tính toán và giải thích từng ý trong "explain" TRƯỚC, sau đó mới gán boolean true (Đúng) hoặc false (Sai) cho mỗi ý. CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "...", "a": true, "b": false, "c": true, "d": false}]}:\n\n${qList}`;
             const res = await callGeminiJson([{ text: p2Prompt }]);
+            stopAiWaitingAnimation();
             if (res.ok && res.json && Array.isArray(res.json.answers)) {
               res.json.answers.forEach((a, idx) => {
                 const target = examBank.part2[a.index != null ? a.index : idx];
@@ -5212,10 +6716,11 @@ function goiGeminiChamAnh(imageBlobs) {
               showToast('Chưa có câu hỏi Phần III nào để giải.', 'info');
               return;
             }
-            showToast('🤖 AI đang tính toán đáp số cho tất cả câu Phần III...', 'info');
+            startAiWaitingAnimation('AI đang giải Phần III (Trả lời ngắn)', `Đang tính đáp số cho ${examBank.part3.length} bài tập`, ['Đang trích xuất dữ kiện & đổi đơn vị chuẩn SI...', 'AI đang thay số tính toán đáp số...', 'Đang chuẩn hóa kết quả & đơn vị...']);
             const qList = examBank.part3.map((item, i) => `Câu ${i + 1}: ${item.text}`).join('\n');
             const p3Prompt = `Giải chính xác từng bài tập Vật lí Trả lời ngắn sau đây. CHỈ trả về JSON dạng {"answers": [{"index": 0, "explain": "công thức & phép tính", "answer": "số kết quả dùng dấu chấm thập phân", "unit": "đơn vị"}]}. Tuyệt đối không bỏ trống đáp án:\n${qList}`;
             const res = await callGeminiJson([{ text: p3Prompt }]);
+            stopAiWaitingAnimation();
             if (res.ok && res.json && Array.isArray(res.json.answers)) {
               res.json.answers.forEach((a, idx) => {
                 const target = examBank.part3[a.index != null ? a.index : idx];
@@ -5262,7 +6767,6 @@ function goiGeminiChamAnh(imageBlobs) {
         document.getElementById('confirm-submit-btn').addEventListener('click', executeSubmission);
 
         // Result screen actions
-        document.getElementById('view-in-inbox-btn').addEventListener('click', () => switchTab('inbox'));
         document.getElementById('open-mailto-after-btn').addEventListener('click', () => {
           if (examState.lastSubmission) {
             document.getElementById('open-mailto-after-btn').href = buildGmailWebHref(examState.lastSubmission);
@@ -5285,75 +6789,277 @@ function goiGeminiChamAnh(imageBlobs) {
           if (e.target.id === 'lightbox-modal') document.getElementById('lightbox-modal').classList.add('hidden');
         });
 
-        // Inbox events
-        document.getElementById('inbox-list').addEventListener('click', e => {
-          const btn = e.target.closest('[data-select-inbox]');
-          if (btn) {
-            selectedInboxId = btn.dataset.selectInbox;
-            renderInbox();
-          }
-        });
-
-        document.getElementById('inbox-detail-panel').addEventListener('input', e => {
-          if (e.target.classList.contains('rubric-score-input')) {
-            const subId = e.target.dataset.overrideSub;
-            const idx = parseInt(e.target.dataset.overrideIdx, 10);
-            const sub = inboxSubmissions.find(s => s.id === subId);
-            if (!sub) return;
-            const item = sub.essayGrading.items[idx];
-            const val = Math.min(item.max, Math.max(0, parseFloat(e.target.value) || 0));
-            item.earned = round2(val);
-            item.ok = item.earned >= item.max * 0.5;
-            sub.scores.p4 = round2(sub.essayGrading.items.reduce((acc, it) => acc + it.earned, 0));
-            sub.scores.total = round2(sub.scores.p1 + sub.scores.p2 + sub.scores.p3 + sub.scores.p4);
-            renderInbox();
-          }
-        });
-
-        document.getElementById('simulate-incoming-email-btn').addEventListener('click', () => {
-          const names = ['Phạm Hoàng Anh', 'Võ Thảo Vy', 'Đặng Quốc Hưng', 'Huỳnh Nhật Nam'];
-          const classes = ['12A6', '12A7', '11A11', '11A6'];
-          const cols = ['KTTX 1', 'KTTX 2', 'KTTX 3', 'KTTX 4'];
-          const simCol = cols[Math.floor(Math.random() * cols.length)];
-          const name = names[Math.floor(Math.random() * names.length)];
-          const cls = classes[Math.floor(Math.random() * classes.length)];
-          const quality = Math.random() > 0.4 ? 'high' : 'medium';
-          const photo = createSampleEssayPhotoDataUrl(name, cls, quality);
-          const p1 = round2((8 + Math.floor(Math.random() * 5)) * 0.25);
-          const p2 = [1.0, 1.25, 1.5, 2.0][Math.floor(Math.random() * 4)];
-          const p3 = [1.0, 1.5, 2.0][Math.floor(Math.random() * 3)];
-          const allRubric = getAllPart4Rubrics(examState.activeBank || examBank);
-          const items = allRubric.map((r, i) => {
-            const ok = quality === 'high' ? true : i < Math.max(1, allRubric.length - 1);
-            return { id: r.id, label: r.label, max: r.points, earned: ok ? r.points : 0, ok };
-          });
-          const p4 = round2(items.reduce((s, it) => s + it.earned, 0));
-
-          const newSub = {
-            id: 'sub_sim_' + Date.now(),
-            student: { name, className: cls, email: `${name.toLowerCase().replace(/\s+/g, '')}@gmail.com`, code: '101' },
-            receivedAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' · Vừa nhận',
-            scoreColumn: simCol,
-            emailSubject: `${config.subjectTag}[${simCol}][${cls}][DE-101] ${name}`,
-            status: 'graded',
-            gradingMode: 'AI Rubric (Tự động qua Mail)',
-            scores: { p1, p2, p3, p4, total: round2(p1 + p2 + p3 + p4) },
-            photos: [{ id: 'ph_' + Date.now(), name: `bai_tu_luan_${cls}.png`, dataUrl: photo }],
-            essayGrading: {
-              ocrSummary: quality === 'high'
-                ? 'Đã tự động tách ảnh từ email và nhận diện đầy đủ các bước giải tự luận.'
-                : 'Đã nhận diện phần lớn bài giải; bước cuối cần bổ sung thêm.',
-              items,
-              feedback: quality === 'high' ? 'Trình bày chuẩn xác, đủ điểm tối đa Phần IV.' : 'Làm tốt các bước chính, cần hoàn thiện thêm ý cuối.'
+        // Shuffle & Export Word (.docx) Tab events
+        document.getElementById('shuffle-upload-docx-input').addEventListener('change', async e => {
+          if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            e.target.value = '';
+            const waitMs = ms => new Promise(r => setTimeout(r, ms));
+            startAiWaitingAnimation(
+              'Đang đưa đề gốc lên hệ thống...',
+              `Tệp: ${file.name}`,
+              [
+                'Đang đọc cấu trúc file Word (.docx) & tách Phần I, II, III, IV...',
+                'Đang giải mã công thức MathType / Equation & đáp án gạch chân...',
+                'Đang kiểm tra lỗi câu hỏi & dựng khung xem trước để thầy chỉnh sửa...'
+              ]
+            );
+            const t0 = Date.now();
+            try {
+              await handleImportExamFile(file);
+              const elapsed = Date.now() - t0;
+              if (elapsed < 750) await waitMs(750 - elapsed);
+              showLoadingOverlay(
+                'Đã nạp xong đề gốc!',
+                `Phần I: ${examBank.part1.length} · Phần II: ${examBank.part2.length} · Phần III: ${examBank.part3.length}${examBank.part4.length ? ' · Phần IV: ' + examBank.part4.length : ''}`,
+                100,
+                '<div class="flex items-center gap-2 text-emerald-700 font-semibold"><span>✓</span><span>Đọc đề, công thức &amp; đáp án gạch chân thành công!</span></div>'
+              );
+              await waitMs(320);
+            } finally {
+              stopAiWaitingAnimation();
             }
-          };
-          inboxSubmissions.unshift(newSub);
-          selectedInboxId = newSub.id;
-          renderInbox();
-          showToast(`Vừa nhận & tự chấm email tự luận của ${name} (${newSub.scores.total.toFixed(2)}đ)!`, 'success');
+            shufEditingKey = null;
+            shufReviewPartFilter = 'all';
+            shufReviewOnlyIssues = false;
+            const bodyEl = document.getElementById('shuf-review-body');
+            if (bodyEl) bodyEl.classList.remove('hidden');
+            const togBtn = document.getElementById('shuf-toggle-review-btn');
+            if (togBtn) togBtn.textContent = 'Thu gọn';
+            renderShuffleTab();
+            const reviewCard = document.getElementById('shuf-source-review-card');
+            if (reviewCard) reviewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
         });
 
-        document.getElementById('export-csv-btn').addEventListener('click', exportSubmissionsCSV);
+        let shufLastFocusedInput = null;
+        const shufListEl = document.getElementById('shuf-preview-editor-list');
+        shufListEl.addEventListener('focusin', e => {
+          if (e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type === 'text'))) {
+            shufLastFocusedInput = e.target;
+          }
+        });
+
+        document.getElementById('shuf-toggle-review-btn').addEventListener('click', () => {
+          const bodyEl = document.getElementById('shuf-review-body');
+          const btn = document.getElementById('shuf-toggle-review-btn');
+          const isHidden = bodyEl.classList.toggle('hidden');
+          btn.textContent = isHidden ? 'Mở rộng' : 'Thu gọn';
+        });
+
+        document.getElementById('shuf-filter-issues-btn').addEventListener('click', () => {
+          shufReviewOnlyIssues = !shufReviewOnlyIssues;
+          renderShuffleSourcePreview();
+        });
+
+        document.getElementById('shuf-review-part-tabs').addEventListener('click', e => {
+          const btn = e.target.closest('[data-shuf-part]');
+          if (!btn) return;
+          shufReviewPartFilter = btn.dataset.shufPart;
+          renderShuffleSourcePreview();
+        });
+
+        document.getElementById('shuf-add-q-btn').addEventListener('click', () => {
+          const targetPart = (shufReviewPartFilter === 'all') ? 1 : parseInt(shufReviewPartFilter, 10);
+          const now = Date.now();
+          if (targetPart === 1) {
+            examBank.part1.push({ id: `p1_shuf_${now}`, text: 'Nhập nội dung câu hỏi mới...', options: ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'], answer: 0, hasExplicitAnswer: true, explain: '' });
+            shufEditingKey = `p1:${examBank.part1.length - 1}`;
+          } else if (targetPart === 2) {
+            examBank.part2.push({ id: `p2_shuf_${now}`, text: 'Nhập nội dung câu Đúng/Sai mới...', statements: [{ key: 'a', text: 'Ý a', answer: true }, { key: 'b', text: 'Ý b', answer: false }, { key: 'c', text: 'Ý c', answer: true }, { key: 'd', text: 'Ý d', answer: false }], explain: '' });
+            shufEditingKey = `p2:${examBank.part2.length - 1}`;
+          } else if (targetPart === 3) {
+            examBank.part3.push({ id: `p3_shuf_${now}`, text: 'Nhập nội dung câu trả lời ngắn mới...', answer: '0', tolerance: 0.05, unit: '', explain: '' });
+            shufEditingKey = `p3:${examBank.part3.length - 1}`;
+          } else {
+            examBank.part4.push({ id: `p4_shuf_${now}`, text: 'Nhập nội dung câu tự luận mới...', maxScore: 1.5, rubric: [{ id: `r_${now}_0`, label: 'Trình bày công thức & thay số đúng', points: 1.5 }] });
+            shufEditingKey = `p4:${examBank.part4.length - 1}`;
+          }
+          shufReviewOnlyIssues = false;
+          renderShuffleTab();
+          renderAuthorWorkspace();
+          showToast(`Đã thêm 1 câu mới vào Phần ${['I','II','III','IV'][targetPart - 1]}.`, 'info');
+        });
+
+        shufListEl.addEventListener('click', e => {
+          if (e.target.closest('[data-open-eq-editor]')) {
+            const modal = document.getElementById('equation-editor-modal');
+            const input = document.getElementById('eq-latex-input');
+            if (modal && input) {
+              input.value = '';
+              document.getElementById('eq-live-preview').innerHTML = '<span class="text-xs text-slate-400 italic">Chọn mẫu bên dưới hoặc gõ công thức...</span>';
+              modal.classList.remove('hidden');
+              lucide.createIcons();
+              setTimeout(() => input.focus(), 50);
+            }
+            return;
+          }
+          const symBtn = e.target.closest('[data-insert-sym]');
+          if (symBtn) {
+            const sym = symBtn.dataset.insertSym;
+            const target = shufLastFocusedInput || document.getElementById('shuf-ed-text');
+            if (target) {
+              const start = target.selectionStart ?? target.value.length;
+              const end = target.selectionEnd ?? target.value.length;
+              target.value = target.value.slice(0, start) + sym + target.value.slice(end);
+              target.focus();
+              target.setSelectionRange(start + sym.length, start + sym.length);
+            }
+            return;
+          }
+          const editBtn = e.target.closest('[data-shuf-edit]');
+          if (editBtn) {
+            shufEditingKey = editBtn.dataset.shufEdit;
+            renderShuffleSourcePreview();
+            return;
+          }
+          if (e.target.closest('[data-shuf-cancel-edit]')) {
+            shufEditingKey = null;
+            renderShuffleSourcePreview();
+            return;
+          }
+          const saveBtn = e.target.closest('[data-shuf-save-edit]');
+          if (saveBtn) {
+            const key = saveBtn.dataset.shufSaveEdit;
+            const [pTag, idxStr] = key.split(':');
+            const pNum = parseInt(pTag.slice(1), 10);
+            const idx = parseInt(idxStr, 10);
+            const card = shufListEl.querySelector(`[data-shuf-editor-card="${key}"]`);
+            if (!card) return;
+            const q = examBank[`part${pNum}`][idx];
+            if (!q) return;
+            const newText = (card.querySelector('#shuf-ed-text')?.value || '').trim();
+            if (newText) q.text = newText;
+            if (pNum === 1) {
+              const opts = [0,1,2,3].map(oi => (card.querySelector(`[data-shuf-ed-opt="${oi}"]`)?.value || '').trim() || `Phương án ${['A','B','C','D'][oi]}`);
+              const checkedAns = card.querySelector('input[name="shuf-ed-p1-ans"]:checked');
+              q.options = opts;
+              q.answer = checkedAns ? parseInt(checkedAns.value, 10) : 0;
+              q.hasExplicitAnswer = true;
+            } else if (pNum === 2) {
+              q.statements.forEach((st, si) => {
+                st.text = (card.querySelector(`[data-shuf-ed-st="${si}"]`)?.value || '').trim() || st.text;
+                const sel = card.querySelector(`[data-shuf-ed-st-ans="${si}"]`);
+                if (sel) st.answer = (sel.value === 'true');
+              });
+            } else if (pNum === 3) {
+              q.answer = (card.querySelector('#shuf-ed-p3-ans')?.value || '0').trim().replace(',', '.');
+              q.unit = (card.querySelector('#shuf-ed-p3-unit')?.value || '').trim();
+            } else if (pNum === 4) {
+              const ms = parseFloat(card.querySelector('#shuf-ed-p4-score')?.value || '1.5');
+              if (!isNaN(ms) && ms > 0) q.maxScore = ms;
+            }
+            shufEditingKey = null;
+            renderShuffleTab();
+            renderAuthorWorkspace();
+            if (config.autoSync) syncExamToStudents(false, false);
+            showToast(`Đã lưu chỉnh sửa Phần ${['I','II','III','IV'][pNum - 1]} - Câu ${idx + 1}!`, 'success');
+            return;
+          }
+          const delBtn = e.target.closest('[data-shuf-del]');
+          if (delBtn) {
+            const [pTag, idxStr] = delBtn.dataset.shufDel.split(':');
+            const pNum = parseInt(pTag.slice(1), 10);
+            const idx = parseInt(idxStr, 10);
+            examBank[`part${pNum}`].splice(idx, 1);
+            shufEditingKey = null;
+            renderShuffleTab();
+            renderAuthorWorkspace();
+            if (config.autoSync) syncExamToStudents(false, false);
+            showToast(`Đã xóa Câu ${idx + 1} (Phần ${['I','II','III','IV'][pNum - 1]}).`, 'info');
+          }
+        });
+        // Equation Editor Modal logic
+        const eqModal = document.getElementById('equation-editor-modal');
+        const eqInput = document.getElementById('eq-latex-input');
+        const eqPreview = document.getElementById('eq-live-preview');
+        const updateEqPreview = () => {
+          const val = (eqInput.value || '').trim();
+          eqPreview.innerHTML = val
+            ? `<span class="math-eq">${latexToHtmlFragment(val)}</span>`
+            : '<span class="text-xs text-slate-400 italic">Chọn mẫu bên dưới hoặc gõ công thức...</span>';
+        };
+        const insertIntoEqInput = (snippet) => {
+          const st = eqInput.selectionStart ?? eqInput.value.length;
+          const en = eqInput.selectionEnd ?? eqInput.value.length;
+          eqInput.value = eqInput.value.slice(0, st) + snippet + eqInput.value.slice(en);
+          eqInput.focus();
+          eqInput.setSelectionRange(st + snippet.length, st + snippet.length);
+          updateEqPreview();
+        };
+        eqInput.addEventListener('input', updateEqPreview);
+        document.getElementById('eq-templates-bar').addEventListener('click', e => {
+          const btn = e.target.closest('[data-eq-tpl]');
+          if (btn) insertIntoEqInput(btn.dataset.eqTpl);
+        });
+        document.getElementById('eq-symbols-bar').addEventListener('click', e => {
+          const btn = e.target.closest('[data-eq-sym]');
+          if (btn) insertIntoEqInput(btn.dataset.eqSym);
+        });
+        document.getElementById('eq-clear-btn').addEventListener('click', () => {
+          eqInput.value = '';
+          updateEqPreview();
+          eqInput.focus();
+        });
+        const closeEqModal = () => eqModal.classList.add('hidden');
+        document.getElementById('close-eq-modal-btn').addEventListener('click', closeEqModal);
+        document.getElementById('cancel-eq-modal-btn').addEventListener('click', closeEqModal);
+        eqModal.addEventListener('click', e => { if (e.target === eqModal) closeEqModal(); });
+        document.getElementById('insert-eq-btn').addEventListener('click', () => {
+          const val = (eqInput.value || '').trim();
+          if (!val) { showToast('Hãy nhập hoặc chọn công thức trước khi chèn.', 'warning'); return; }
+          const token = `$${val}$`;
+          const target = shufLastFocusedInput || document.getElementById('shuf-ed-text');
+          if (target) {
+            if (/^\s*\[Công thức.*?\]\s*$/.test(target.value)) {
+              target.value = token;
+            } else {
+              const st = target.selectionStart ?? target.value.length;
+              const en = target.selectionEnd ?? target.value.length;
+              target.value = target.value.slice(0, st) + token + target.value.slice(en);
+              target.setSelectionRange(st + token.length, st + token.length);
+            }
+            target.focus();
+          }
+          closeEqModal();
+        });
+
+        document.getElementById('run-shuffle-tab-btn').addEventListener('click', runShuffleFromTab);
+        document.getElementById('shuf-view-keys-btn').addEventListener('click', openAnswerKeyTableModal);
+        document.getElementById('export-all-docx-btn').addEventListener('click', async () => {
+          const codes = Object.keys(examVariants || {}).sort();
+          if (codes.length === 0) {
+            showToast('Hãy bấm Trộn đề ngay trước khi xuất file Word.', 'warning');
+            return;
+          }
+          let fullXml = '';
+          codes.forEach((code, idx) => {
+            if (idx > 0) fullXml += docxPageBreak();
+            fullXml += buildSingleCodeDocxXml(code, examVariants[code], false);
+          });
+          fullXml += docxPageBreak() + buildAnswerKeysDocxXml(codes);
+          await downloadDocxFromBodyXml(fullXml, `Bo_De_Tron_Vat_Ly_${codes[0]}_${codes[codes.length - 1]}.docx`);
+        });
+        document.getElementById('export-key-docx-btn').addEventListener('click', async () => {
+          const codes = Object.keys(examVariants || {}).sort();
+          if (codes.length === 0) return;
+          const keyXml = buildAnswerKeysDocxXml(codes);
+          await downloadDocxFromBodyXml(keyXml, `Dap_An_Bo_De_${codes[0]}_${codes[codes.length - 1]}.docx`);
+        });
+        document.getElementById('shuf-codes-grid').addEventListener('click', async e => {
+          const dlBtn = e.target.closest('[data-dl-docx-code]');
+          if (dlBtn) {
+            const code = dlBtn.dataset.dlDocxCode;
+            const vb = examVariants[code];
+            if (vb) {
+              const xml = buildSingleCodeDocxXml(code, vb, false);
+              await downloadDocxFromBodyXml(xml, `De_Vat_Ly_Ma_${code}.docx`);
+            }
+            return;
+          }
+          const prevBtn = e.target.closest('[data-preview-shuf-code]');
+          if (prevBtn) openVariantPreview(prevBtn.dataset.previewShufCode);
+        });
 
         // Config form
         document.getElementById('config-form').addEventListener('submit', e => {
