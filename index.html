@@ -194,6 +194,14 @@
             </div>
             <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">HỆ THỐNG KIỂM TRA MÔN VẬT LÝ</h2>
             <p class="text-blue-100 text-sm mt-1.5">Thời gian làm bài: <strong id="start-duration-label">45 phút</strong> · Tổng điểm: <strong id="start-total-points-label">10,0 điểm</strong></p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-blue-100">Chọn khối thi:</span>
+              <div class="inline-flex p-1 rounded-xl bg-white/15 backdrop-blur-xs gap-1">
+                <button type="button" data-grade="10" class="grade-switch-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-white/90 hover:bg-white/15">Khối 10</button>
+                <button type="button" data-grade="11" class="grade-switch-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-white/90 hover:bg-white/15">Khối 11</button>
+                <button type="button" data-grade="12" class="grade-switch-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">Khối 12</button>
+              </div>
+            </div>
               </div>
             </div>
           </div>
@@ -231,7 +239,7 @@
               </div>
               <div>
                 <label for="stu-class" class="block text-sm font-medium text-slate-700 mb-1">Lớp <span class="text-rose-500">*</span> <span id="start-score-col-badge" class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold">KTTX 1</span></label>
-                <input type="text" id="stu-class" list="class-suggestions" required placeholder="VD: 12A6, 12A7, 11A5, 11A6 hoặc lớp khác..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none bg-white">
+                <input type="text" id="stu-class" list="class-suggestions" required placeholder="VD: 10A1, 11A5, 12A6 hoặc lớp bất kỳ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none bg-white">
                 <datalist id="class-suggestions">
                   <option value="12A6"></option>
                   <option value="12A7"></option>
@@ -494,6 +502,11 @@
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-lg font-bold text-slate-900">Soạn Đề Thi, Nhập File Đề &amp; Tự Động Đồng Bộ</h2>
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
+              <button type="button" data-grade="10" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 10</button>
+              <button type="button" data-grade="11" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 11</button>
+              <button type="button" data-grade="12" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">Khối 12</button>
+            </div>
             <span id="author-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span id="author-sync-status">Đã tự động đồng bộ cho học sinh</span>
@@ -761,6 +774,11 @@
               <i data-lucide="shuffle" class="w-5 h-5 text-indigo-600"></i>
               Trộn Đề Kiểm Tra &amp; Xuất File Word (.docx)
             </h2>
+            <div class="mt-2 inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
+              <button type="button" data-grade="10" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 10</button>
+              <button type="button" data-grade="11" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 11</button>
+              <button type="button" data-grade="12" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">Khối 12</button>
+            </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Hỗ trợ đề 3 phần hoặc 4 phần · Giữ nguyên đáp án gạch chân · Trộn thành nhiều mã đề và xuất ra file Word (.docx) chuẩn in ấn.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -1617,7 +1635,79 @@
         ]
       };
 
+      const DEFAULT_EXAM_BANK_10 = {
+        part1: [
+          { id: 'p10_1', text: 'Đại lượng nào sau đây là đại lượng vectơ?', options: ['Quãng đường đi được.', 'Tốc độ trung bình.', 'Độ dịch chuyển.', 'Thời gian chuyển động.'], answer: 2, hasExplicitAnswer: true, explain: 'Độ dịch chuyển có cả độ lớn và hướng nên là đại lượng vectơ.' },
+          { id: 'p10_2', text: 'Một vật chuyển động thẳng đều theo một chiều không đổi. Trong trường hợp này, độ lớn độ dịch chuyển và quãng đường đi được có mối liên hệ:', options: ['d > s.', 'd < s.', 'd = s.', 'd = 0.'], answer: 2, hasExplicitAnswer: true, explain: 'Chuyển động thẳng không đổi chiều thì độ lớn độ dịch chuyển bằng quãng đường.' },
+          { id: 'p10_3', text: 'Đơn vị của gia tốc trong hệ SI là:', options: ['m/s.', 'm/s².', 'km/h.', 'N/kg.'], answer: 1, hasExplicitAnswer: true, explain: 'Gia tốc a = Δv/Δt có đơn vị chuẩn SI là m/s².' },
+          { id: 'p10_4', text: 'Một ô tô đang chạy với vận tốc 10 m/s thì tăng tốc đều với gia tốc 2 m/s². Sau 5 s, vận tốc của ô tô là:', options: ['15 m/s.', '20 m/s.', '25 m/s.', '30 m/s.'], answer: 1, hasExplicitAnswer: true, explain: 'v = v₀ + a.t = 10 + 2×5 = 20 m/s.' },
+          { id: 'p10_5', text: 'Sự rơi tự do là sự rơi của vật chỉ dưới tác dụng của:', options: ['Lực cản không khí.', 'Trọng lực.', 'Lực đẩy Ác-si-mét.', 'Lực ma sát.'], answer: 1, hasExplicitAnswer: true, explain: 'Rơi tự do là chuyển động chỉ chịu tác dụng của trọng lực.' },
+          { id: 'p10_6', text: 'Theo định luật II Newton, gia tốc của một vật luôn cùng hướng với lực tác dụng lên vật và có độ lớn:', options: ['Tỉ lệ thuận với khối lượng vật.', 'Tỉ lệ nghịch với độ lớn của lực.', 'Tỉ lệ thuận với độ lớn của lực và tỉ lệ nghịch với khối lượng của vật.', 'Không phụ thuộc vào khối lượng của vật.'], answer: 2, hasExplicitAnswer: true, explain: 'a = F/m.' },
+          { id: 'p10_7', text: 'Cặp lực và phản lực trong định luật III Newton có đặc điểm nào sau đây?', options: ['Tác dụng vào cùng một vật.', 'Cùng phương, cùng chiều và cùng độ lớn.', 'Cùng phương, ngược chiều, cùng độ lớn và tác dụng vào hai vật khác nhau.', 'Triệt tiêu nhau hoàn toàn.'], answer: 2, hasExplicitAnswer: true, explain: 'Lực và phản lực luôn xuất hiện từng cặp trên hai vật khác nhau.' },
+          { id: 'p10_8', text: 'Lực ma sát trượt có độ lớn tỉ lệ thuận với:', options: ['Diện tích mặt tiếp xúc.', 'Tốc độ chuyển động của vật.', 'Độ lớn của áp lực vuông góc lên mặt tiếp xúc.', 'Thể tích của vật.'], answer: 2, hasExplicitAnswer: true, explain: 'F_ms = μ.N.' },
+          { id: 'p10_9', text: 'Công cơ học là đại lượng:', options: ['Vectơ, luôn dương.', 'Vô hướng, có thể dương, âm hoặc bằng 0.', 'Vô hướng, luôn dương.', 'Vectơ, có hướng cùng hướng chuyển động.'], answer: 1, hasExplicitAnswer: true, explain: 'A = F.s.cosα có thể dương, âm hoặc bằng 0 tùy góc α.' },
+          { id: 'p10_10', text: 'Đơn vị của công suất trong hệ SI là:', options: ['Jun (J).', 'Niutơn (N).', 'Oát (W).', 'kg.m/s.'], answer: 2, hasExplicitAnswer: true, explain: 'Công suất P = A/t có đơn vị là Oát (W = J/s).' },
+          { id: 'p10_11', text: 'Động năng của một vật khối lượng m chuyển động với tốc độ v được tính bằng công thức:', options: ['W_đ = m.v.', 'W_đ = ½ m.v².', 'W_đ = m.v².', 'W_đ = ½ m².v.'], answer: 1, hasExplicitAnswer: true, explain: 'W_đ = ½ m.v².' },
+          { id: 'p10_12', text: 'Động lượng của một vật có đơn vị là:', options: ['kg.m/s.', 'N/s.', 'J.s.', 'kg.m/s².'], answer: 0, hasExplicitAnswer: true, explain: 'p = m.v có đơn vị là kg.m/s (hoặc N.s).' }
+        ],
+        part2: [
+          {
+            id: 'p10_2_1',
+            text: 'Một vật khối lượng m = 2 kg trượt không vận tốc đầu từ trạng thái nghỉ dưới tác dụng của lực kéo nằm ngang F = 10 N trên mặt sàn nằm ngang có hệ số ma sát trượt μ = 0,2. Lấy g = 10 m/s².',
+            statements: [
+              { key: 'a', text: 'Áp lực của vật lên mặt sàn có độ lớn N = 20 N.', answer: true },
+              { key: 'b', text: 'Độ lớn lực ma sát trượt tác dụng lên vật là F_ms = 4 N.', answer: true },
+              { key: 'c', text: 'Gia tốc chuyển động của vật là a = 5 m/s².', answer: false },
+              { key: 'd', text: 'Sau 4 s kể từ lúc bắt đầu chuyển động, vật đi được quãng đường 24 m.', answer: true }
+            ],
+            explain: 'N = mg = 20 N; F_ms = 0,2×20 = 4 N; a = (10 - 4)/2 = 3 m/s²; s = ½.3.4² = 24 m.'
+          },
+          {
+            id: 'p10_2_2',
+            text: 'Một vật khối lượng m = 1 kg được thả rơi tự do từ độ cao h = 20 m so với mặt đất. Chọn mốc thế năng tại mặt đất, lấy g = 10 m/s².',
+            statements: [
+              { key: 'a', text: 'Thế năng ban đầu của vật bằng 200 J.', answer: true },
+              { key: 'b', text: 'Trong quá trình rơi, cơ năng của vật không đổi.', answer: true },
+              { key: 'c', text: 'Khi vật ở độ cao 10 m, động năng bằng 2 lần thế năng.', answer: false },
+              { key: 'd', text: 'Tốc độ của vật ngay trước khi chạm đất là 20 m/s.', answer: true }
+            ],
+            explain: 'W = mgh = 200 J; tại h = 10 m thì W_đ = W_t = 100 J; chạm đất v = √(2gh) = 20 m/s.'
+          }
+        ],
+        part3: [
+          { id: 'p10_3_1', text: 'Một xe máy chuyển động thẳng nhanh dần đều từ trạng thái nghỉ, sau 10 s đạt tốc độ 20 m/s. Gia tốc của xe máy bằng bao nhiêu m/s²?', answer: '2', tolerance: 0.05, unit: 'm/s²', explain: 'a = (20 - 0)/10 = 2 m/s².' },
+          { id: 'p10_3_2', text: 'Một vật rơi tự do từ độ cao 45 m xuống mặt đất (lấy g = 10 m/s²). Thời gian rơi của vật bằng bao nhiêu giây?', answer: '3', tolerance: 0.05, unit: 's', explain: 't = √(2h/g) = √(90/10) = 3 s.' },
+          { id: 'p10_3_3', text: 'Một lực không đổi F = 40 N kéo vật dịch chuyển 5 m theo đúng hướng của lực. Công của lực F bằng bao nhiêu Jun (J)?', answer: '200', tolerance: 0.5, unit: 'J', explain: 'A = F.s = 40×5 = 200 J.' },
+          { id: 'p10_3_4', text: 'Một vật khối lượng 4 kg chuyển động với tốc độ 5 m/s. Động năng của vật bằng bao nhiêu Jun (J)?', answer: '50', tolerance: 0.5, unit: 'J', explain: 'W_đ = ½.4.5² = 50 J.' }
+        ],
+        part4: [
+          {
+            id: 'p10_4_1',
+            text: 'Câu 1 (1,5 điểm): Một ô tô khối lượng m = 1200 kg đang chạy với vận tốc 72 km/h thì hãm phanh, chuyển động chậm dần đều và dừng lại hẳn sau khi đi thêm được 50 m. Tính gia tốc và độ lớn lực hãm phanh tác dụng lên ô tô.',
+            maxScore: 1.5,
+            rubric: [
+              { id: 'r10_1', label: 'Đổi đúng v₀ = 72 km/h = 20 m/s, v = 0', points: 0.5 },
+              { id: 'r10_2', label: 'Tính đúng gia tốc a = (v² - v₀²)/(2s) = -4 m/s²', points: 0.5 },
+              { id: 'r10_3', label: 'Tính đúng độ lớn lực hãm F = m.|a| = 4800 N', points: 0.5 }
+            ],
+            sampleSolution: 'Đổi v₀ = 72 km/h = 20 m/s, v = 0.\nÁp dụng v² - v₀² = 2as => a = (0 - 20²)/(2×50) = -4 m/s².\nĐộ lớn lực hãm: F = m.|a| = 1200 × 4 = 4800 N.'
+          },
+          {
+            id: 'p10_4_2',
+            text: 'Câu 2 (1,5 điểm): Từ độ cao h = 15 m so với mặt đất, ném một vật khối lượng m = 0,5 kg thẳng đứng hướng lên với vận tốc ban đầu v₀ = 10 m/s. Bỏ qua sức cản không khí, lấy g = 10 m/s². Chọn mốc thế năng tại mặt đất.\n a) Tính cơ năng của vật.\n b) Tính độ cao cực đại mà vật đạt tới so với mặt đất.',
+            maxScore: 1.5,
+            rubric: [
+              { id: 'r10_4', label: 'Viết đúng biểu thức cơ năng W = ½mv₀² + mgh', points: 0.5 },
+              { id: 'r10_5', label: 'Tính đúng cơ năng W = 25 + 75 = 100 J', points: 0.5 },
+              { id: 'r10_6', label: 'Áp dụng bảo toàn cơ năng tính đúng h_max = W/(mg) = 20 m', points: 0.5 }
+            ],
+            sampleSolution: 'a) W = ½mv₀² + mgh = 0,5×0,5×10² + 0,5×10×15 = 25 + 75 = 100 J.\nb) Tại độ cao cực đại v = 0 => W = mgh_max => h_max = 100 / (0,5×10) = 20 m.'
+          }
+        ]
+      };
+
       const DEFAULT_EXAM_BANKS = {
+        '10': DEFAULT_EXAM_BANK_10,
         '11': DEFAULT_EXAM_BANK_11,
         '12': DEFAULT_EXAM_BANK
       };
@@ -1631,10 +1721,11 @@
 
       let config = loadConfig();
       const CLASSES_BY_GRADE = {
-        '12': ['12A6', '12A7'],
-        '11': ['11A11', '11A6']
+        '10': ['10A1', '10A2', '10A3', '10A4', '10A5', '10A6'],
+        '11': ['11A5', '11A6', '11A11'],
+        '12': ['12A6', '12A7']
       };
-      const ALL_CLASSES = ['12A6', '12A7', '11A11', '11A6'];
+      const ALL_CLASSES = ['10A1', '10A2', '10A3', '10A4', '11A5', '11A6', '11A11', '12A6', '12A7'];
       let activeGrade = '12';
       let activeSheetClass = 'ALL';
       let examBanks = loadExamBanks();
@@ -1751,7 +1842,10 @@
           const saved = localStorage.getItem('exam4p_banks_v3');
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (parsed && parsed['11'] && parsed['12']) return parsed;
+            if (parsed && parsed['11'] && parsed['12']) {
+              if (!parsed['10']) parsed['10'] = cloneDeep(DEFAULT_EXAM_BANK_10);
+              return parsed;
+            }
           }
         } catch (e) { /* ignore */ }
         return cloneDeep(DEFAULT_EXAM_BANKS);
@@ -1762,10 +1856,23 @@
           const saved = localStorage.getItem('exam4p_published_v1');
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (parsed && Array.isArray(parsed['11']) && Array.isArray(parsed['12'])) return parsed;
+            if (parsed && Array.isArray(parsed['11']) && Array.isArray(parsed['12'])) {
+              if (!Array.isArray(parsed['10'])) {
+                parsed['10'] = [{ id: 'pub_10_default', title: 'Đề mẫu Vật Lý 10 — Động học, Động lực học & Năng lượng', duration: 45, publishedAt: 'Mặc định', active: true, bank: cloneDeep(DEFAULT_EXAM_BANK_10) }];
+              }
+              return parsed;
+            }
           }
         } catch (e) { /* ignore */ }
         return {
+          '10': [{
+            id: 'pub_10_default',
+            title: 'Đề mẫu Vật Lý 10 — Động học, Động lực học & Năng lượng',
+            duration: 45,
+            publishedAt: 'Mặc định',
+            active: true,
+            bank: cloneDeep(DEFAULT_EXAM_BANK_10)
+          }],
           '11': [{
             id: 'pub_11_default',
             title: 'Đề mẫu Vật Lý 11 — Dao động & Sóng',
@@ -1841,10 +1948,12 @@
       }
 
       function setActiveGrade(grade) {
-        if (grade !== '11' && grade !== '12') return;
+        if (grade !== '10' && grade !== '11' && grade !== '12') return;
         activeGrade = grade;
-        examBank = examBanks[activeGrade];
+        examBank = examBanks[activeGrade] || cloneDeep(DEFAULT_EXAM_BANKS[activeGrade]);
+        examBanks[activeGrade] = examBank;
         editingQuestionId = null;
+        shufEditingKey = null;
 
         document.querySelectorAll('.grade-switch-btn').forEach(btn => {
           const active = btn.dataset.grade === activeGrade;
@@ -1859,13 +1968,18 @@
             : 'author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
         });
 
-        const clsSel = document.getElementById('stu-class');
-        if (clsSel) {
-          const list = CLASSES_BY_GRADE[activeGrade] || ['12A6', '12A7'];
-          clsSel.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+        const dl = document.getElementById('class-suggestions');
+        if (dl) {
+          const list = CLASSES_BY_GRADE[activeGrade] || ['10A1', '11A5', '12A6'];
+          dl.innerHTML = list.map(c => `<option value="${c}"></option>`).join('');
+        }
+        const shufExamInput = document.getElementById('shuf-header-exam');
+        if (shufExamInput && /^ĐỀ KIỂM TRA MÔN VẬT LÝ/i.test(shufExamInput.value.trim())) {
+          shufExamInput.value = `ĐỀ KIỂM TRA MÔN VẬT LÝ — KHỐI ${activeGrade}`;
         }
         syncConfigAndBankToUI();
         if (activeTab === 'author') renderAuthorWorkspace();
+        if (activeTab === 'shuffle') renderShuffleTab();
       }
 
       function getBankMetrics() {
@@ -2032,6 +2146,8 @@
         // Check if opened via student-only link (?mode=hs or #de=...)
         try {
           const params = new URLSearchParams(window.location.search);
+          const khoiParam = params.get('khoi');
+          if (khoiParam === '10' || khoiParam === '11' || khoiParam === '12') { activeGrade = khoiParam; examBank = examBanks[activeGrade]; }
           if (params.get('mode') === 'hs' || (window.location.hash && window.location.hash.startsWith('#de='))) {
             isStudentOnlyLink = true;
             isTeacherUnlocked = false;
@@ -2047,7 +2163,7 @@
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             const decoded = JSON.parse(new TextDecoder().decode(bytes));
             if (decoded && decoded.b && Array.isArray(decoded.b.part1)) {
-              if (decoded.g === '11' || decoded.g === '12') activeGrade = decoded.g;
+              if (decoded.g === '10' || decoded.g === '11' || decoded.g === '12') activeGrade = decoded.g;
               examBanks[activeGrade] = decoded.b;
               examBank = examBanks[activeGrade];
               if (decoded.v && Object.keys(decoded.v).length > 0) {
@@ -2087,7 +2203,7 @@
             .then(r => r.ok ? r.json() : null)
             .then(data => {
               if (data && data.examBank && Array.isArray(data.examBank.part1)) {
-                const g = (data.grade === '11' || data.grade === '12') ? data.grade : activeGrade;
+                const g = (data.grade === '10' || data.grade === '11' || data.grade === '12') ? data.grade : activeGrade;
                 examBanks[g] = data.examBank;
                 if (g === activeGrade) examBank = examBanks[g];
                 if (data.examVariants && Object.keys(data.examVariants).length > 0) {
@@ -3079,6 +3195,8 @@
         } else {
           const q = isEditing ? examBank.part4.find(x => x.id === editingQuestionId) : null;
           const rubricLines = q ? (q.rubric || []).map(r => `${r.label} | ${r.points}`).join('\n') : 'Viết đúng công thức | 0.5\nThay số chính xác | 0.5\nTính ra kết quả đúng kèm đơn vị | 0.5';
+          const sampleSol = q ? (q.sampleSolution || '') : '';
+          const sampleImg = q ? (q.sampleImage || '') : '';
           wrap.innerHTML = `
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-rose-700">${q ? 'Đang sửa câu Tự luận' : 'Thêm câu Tự luận & Biểu điểm (Phần IV)'}</h3>
@@ -3091,7 +3209,26 @@
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Biểu điểm AI tự chấm (Mỗi dòng: Tiêu chí | Điểm)</label>
-                <textarea id="aq-rubric" rows="4" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-[11px] outline-none focus:ring-2 focus:ring-rose-500">${escapeHtml(rubricLines)}</textarea>
+                <textarea id="aq-rubric" rows="3" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-[11px] outline-none focus:ring-2 focus:ring-rose-500">${escapeHtml(rubricLines)}</textarea>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="font-bold text-emerald-900">Bài giải mẫu chuẩn của Giáo viên (để AI chấm tương tự)</label>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Khuyên dùng</span>
+                </div>
+                <textarea id="aq-sample-solution" rows="3" placeholder="Dán hoặc gõ các bước giải mẫu chuẩn (công thức, thay số, đáp số). AI sẽ đối chiếu bài làm của HS với bài mẫu này và vẫn chấm đủ điểm nếu HS làm cách khác đúng Vật lí..." class="w-full px-2.5 py-2 rounded-lg border border-emerald-200 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500">${escapeHtml(sampleSol)}</textarea>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                    <span>Đính kèm ảnh chụp bài giải mẫu</span>
+                    <input type="file" id="aq-sample-img-input" accept="image/*" class="hidden">
+                  </label>
+                  <button type="button" id="aq-clear-sample-img-btn" class="${sampleImg ? '' : 'hidden'} px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold">Xóa ảnh mẫu</button>
+                </div>
+                <input type="hidden" id="aq-sample-img-data" value="${escapeHtml(sampleImg)}">
+                <div id="aq-sample-img-preview-wrap" class="${sampleImg ? '' : 'hidden'} pt-1">
+                  <img id="aq-sample-img-preview" src="${sampleImg}" alt="Ảnh bài giải mẫu" data-open-lightbox="true" class="max-h-40 rounded-lg border border-emerald-300 cursor-pointer bg-white object-contain">
+                </div>
               </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">
                 ${q ? 'Lưu thay đổi & Đồng bộ' : '+ Thêm câu Phần IV & Đồng bộ'}
@@ -3119,7 +3256,7 @@
           if (authorPart === 1) meta = `Đáp án đúng: <strong class="text-emerald-700">${letters[q.answer] || 'A'}</strong>`;
           if (authorPart === 2) meta = q.statements.map(s => `${s.key}:${s.answer ? 'Đ' : 'S'}`).join(' · ');
           if (authorPart === 3) meta = `Đáp án: <strong class="text-amber-700">${escapeHtml(q.answer)} ${escapeHtml(q.unit || '')}</strong>`;
-          if (authorPart === 4) meta = `Điểm tối đa: <strong class="text-rose-700">${Number(q.maxScore).toFixed(1)}đ</strong> · ${(q.rubric || []).length} ý biểu điểm`;
+          if (authorPart === 4) meta = `Điểm tối đa: <strong class="text-rose-700">${Number(q.maxScore).toFixed(1)}đ</strong> · ${(q.rubric || []).length} ý biểu điểm${(q.sampleSolution || q.sampleImage) ? ' · <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">✓ Đã có bài giải mẫu</span>' : ''}`;
 
           return `
             <div class="p-3.5 rounded-xl border ${editingQuestionId === q.id ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200 bg-white'} space-y-1.5">
@@ -3186,11 +3323,13 @@
             return { id: `r_${Date.now()}_${i}`, label, points: pts };
           });
           const maxScore = round2(rubric.reduce((s, r) => s + r.points, 0));
+          const sampleSolution = (document.getElementById('aq-sample-solution')?.value || '').trim();
+          const sampleImage = (document.getElementById('aq-sample-img-data')?.value || '').trim();
           if (editingQuestionId) {
             const target = examBank.part4.find(x => x.id === editingQuestionId);
-            if (target) Object.assign(target, { text, rubric, maxScore });
+            if (target) Object.assign(target, { text, rubric, maxScore, sampleSolution, sampleImage });
           } else {
-            examBank.part4.push({ id: 'p4_' + Date.now(), text, rubric, maxScore });
+            examBank.part4.push({ id: 'p4_' + Date.now(), text, rubric, maxScore, sampleSolution, sampleImage });
           }
         }
 
@@ -5921,7 +6060,8 @@ ${JSON.stringify(allRubric)}
       function generateAppsScriptCode() {
         const rubricsText = examBank.part4.map((q, idx) => {
           const items = (q.rubric || []).map(r => `- ${r.label}: ${r.points}đ`).join('\n');
-          return `Câu ${idx + 1} (${q.maxScore}đ): ${q.text}\n${items}`;
+          const sol = q.sampleSolution ? `\nBài giải mẫu chuẩn của giáo viên:\n${q.sampleSolution}` : '';
+          return `Câu ${idx + 1} (${q.maxScore}đ): ${q.text}\nBiểu điểm:\n${items}${sol}`;
         }).join('\n\n');
 
         return `/**
@@ -5938,7 +6078,8 @@ const PROCESSED_LABEL = 'DaChamTuLuanAI';
 // === 1. API ĐỒNG BỘ ĐỀ & NHẬN ĐIỂM ===
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('De_Thi_Dong_Bo');
+  const grade = (e && e.parameter && e.parameter.grade) ? String(e.parameter.grade) : '';
+  const sheet = (grade && ss.getSheetByName('De_Thi_Khoi_' + grade)) || ss.getSheetByName('De_Thi_Dong_Bo');
   if (!sheet || sheet.getLastRow() < 2) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'empty' })).setMimeType(ContentService.MimeType.JSON);
   }
@@ -5952,7 +6093,8 @@ function doPost(e) {
 
   // Đồng bộ đề giáo viên vừa soạn/nhập file lên Google Sheets
   if (data.action === 'sync_exam') {
-    let sheet = ss.getSheetByName('De_Thi_Dong_Bo') || ss.insertSheet('De_Thi_Dong_Bo');
+    const gName = data.grade ? ('De_Thi_Khoi_' + data.grade) : 'De_Thi_Dong_Bo';
+    let sheet = ss.getSheetByName(gName) || ss.insertSheet(gName);
     sheet.clear();
     sheet.appendRow(['ExamJSON', 'UpdatedAt']);
     sheet.appendRow([JSON.stringify(data), new Date()]);
@@ -6073,24 +6215,63 @@ function tuDongChamBaiTuLuanQuaMail() {
   });
 }
 
+function layBieuDiemVaBaiMauMoiNhat() {
+  let rubricStr = RUBRIC_TEXT;
+  const sampleImages = [];
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('De_Thi_Dong_Bo');
+    if (sheet && sheet.getLastRow() >= 2) {
+      const payload = JSON.parse(sheet.getRange(2, 1).getValue());
+      const p4 = (payload && payload.examBank && payload.examBank.part4) || [];
+      if (p4.length > 0) {
+        rubricStr = p4.map((q, idx) => {
+          const items = (q.rubric || []).map(r => '- ' + r.label + ': ' + r.points + 'đ').join('\n');
+          const sol = q.sampleSolution ? '\nBài giải mẫu chuẩn của giáo viên:\n' + q.sampleSolution : '';
+          if (q.sampleImage && q.sampleImage.indexOf('base64,') !== -1) {
+            sampleImages.push({ label: 'Ảnh bài giải mẫu Câu ' + (idx + 1), base64: q.sampleImage.split('base64,')[1] });
+          }
+          return 'Câu ' + (idx + 1) + ' (' + q.maxScore + 'đ): ' + q.text + '\nBiểu điểm:\n' + items + sol;
+        }).join('\n\n');
+      }
+    }
+  } catch (e) {}
+  return { rubricStr: rubricStr, sampleImages: sampleImages };
+}
+
 function goiGeminiChamAnh(imageBlobs) {
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + GEMINI_API_KEY;
+  const ctx = layBieuDiemVaBaiMauMoiNhat();
+  const models = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
   const parts = [{
-    text: 'Chấm bài tự luận Vật lí trong ảnh theo biểu điểm sau và CHỈ trả về JSON hợp lệ { "totalScore": number, "breakdown": string, "feedback": string }: ' + RUBRIC_TEXT
+    text: 'Bạn là giáo viên Vật lí THPT chấm bài tự luận. Hãy đối chiếu ảnh bài làm của học sinh với Đề bài, Biểu điểm và Bài giải mẫu chuẩn của giáo viên dưới đây (nếu học sinh giải theo cách khác đúng bản chất Vật lí và ra đúng kết quả vẫn chấm đủ điểm tương đương). CHỈ trả về JSON hợp lệ { "totalScore": number, "breakdown": string, "feedback": string }:\n\n' + ctx.rubricStr
   }];
+  if (ctx.sampleImages.length > 0) {
+    parts.push({ text: 'Dưới đây là ẢNH BÀI GIẢI MẪU CHUẨN của giáo viên để làm chuẩn đối chiếu:' });
+    ctx.sampleImages.slice(0, 2).forEach(s => {
+      parts.push({ inline_data: { mime_type: 'image/jpeg', data: s.base64 } });
+    });
+  }
+  parts.push({ text: 'Dưới đây là ẢNH BÀI LÀM CỦA HỌC SINH cần chấm điểm:' });
   imageBlobs.slice(0, 4).forEach(blob => {
     parts.push({ inline_data: { mime_type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) } });
   });
-  const resp = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({ contents: [{ parts }] }),
-    muteHttpExceptions: true
-  });
-  const data = JSON.parse(resp.getContentText());
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const match = text.match(/\\{[\\s\\S]*\\}/);
-  return match ? JSON.parse(match[0]) : null;
+  for (let i = 0; i < models.length; i++) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent';
+    const resp = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': GEMINI_API_KEY },
+      payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { responseMimeType: 'application/json' } }),
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() === 200) {
+      const data = JSON.parse(resp.getContentText());
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) return JSON.parse(match[0]);
+    }
+  }
+  return null;
 }`;
       }
 
@@ -6228,8 +6409,8 @@ function goiGeminiChamAnh(imageBlobs) {
         // Quick demo fill
         document.getElementById('quick-demo-btn').addEventListener('click', () => {
           document.getElementById('stu-name').value = 'Nguyễn Minh Khôi';
-          document.getElementById('stu-class').value = activeGrade === '11' ? '11A11' : '12A6';
-          document.getElementById('stu-email').value = activeGrade === '11' ? 'minhkhoi.11a11@gmail.com' : 'minhkhoi.12a6@gmail.com';
+          document.getElementById('stu-class').value = activeGrade === '10' ? '10A1' : (activeGrade === '11' ? '11A5' : '12A6');
+          document.getElementById('stu-email').value = `minhkhoi.${activeGrade}a1@gmail.com`;
           document.getElementById('stu-code').value = 'auto';
           showToast('Đã điền thông tin học sinh mẫu!', 'info');
         });
@@ -6645,7 +6826,50 @@ function goiGeminiChamAnh(imageBlobs) {
           if (e.target.id === 'author-q-form') handleAuthorFormSubmit(e);
         });
 
+        // Nén & đính kèm ảnh chụp bài giải mẫu Phần IV
+        document.getElementById('author-editor-form-wrap').addEventListener('change', e => {
+          if (e.target && e.target.id === 'aq-sample-img-input' && e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = ev => {
+              const img = new Image();
+              img.onload = () => {
+                const maxSide = 900;
+                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                const hiddenEl = document.getElementById('aq-sample-img-data');
+                const prevEl = document.getElementById('aq-sample-img-preview');
+                const wrapEl = document.getElementById('aq-sample-img-preview-wrap');
+                const clrBtn = document.getElementById('aq-clear-sample-img-btn');
+                if (hiddenEl) hiddenEl.value = dataUrl;
+                if (prevEl) prevEl.src = dataUrl;
+                if (wrapEl) wrapEl.classList.remove('hidden');
+                if (clrBtn) clrBtn.classList.remove('hidden');
+                showToast('Đã đính kèm ảnh bài giải mẫu! Bấm Lưu & Đồng bộ để AI chấm theo bài mẫu này.', 'success');
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+          }
+        });
+
         document.getElementById('author-editor-form-wrap').addEventListener('click', async e => {
+          if (e.target.closest('#aq-clear-sample-img-btn')) {
+            const hiddenEl = document.getElementById('aq-sample-img-data');
+            const prevEl = document.getElementById('aq-sample-img-preview');
+            const wrapEl = document.getElementById('aq-sample-img-preview-wrap');
+            const clrBtn = document.getElementById('aq-clear-sample-img-btn');
+            if (hiddenEl) hiddenEl.value = '';
+            if (prevEl) prevEl.src = '';
+            if (wrapEl) wrapEl.classList.add('hidden');
+            if (clrBtn) clrBtn.classList.add('hidden');
+            return;
+          }
           if (e.target.id === 'cancel-edit-q-btn') {
             editingQuestionId = null;
             renderAuthorWorkspace();
@@ -7168,7 +7392,7 @@ function goiGeminiChamAnh(imageBlobs) {
       // ============================================================
       tryLoadSyncedExamFromHashOrCloud();
       initSampleInbox();
-      syncConfigAndBankToUI();
+      setActiveGrade(activeGrade);
       populateConfigForm();
       updateInboxBadges();
       bindEvents();
