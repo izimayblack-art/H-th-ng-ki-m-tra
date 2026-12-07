@@ -3930,6 +3930,24 @@ ${rawText}`;
         return { part1, part2, part3, part4 };
       }
 
+      let lastImportedMediaMap = {};
+
+      function extractImageTokens(text) {
+        const images = [];
+        const cleaned = String(text || '').replace(/\[\[IMG:([A-Za-z0-9_]+)\]\]/g, (_, key) => {
+          if (lastImportedMediaMap[key]) images.push(lastImportedMediaMap[key]);
+          return '';
+        }).replace(/[ \t]{2,}/g, ' ').trim();
+        return { cleaned, images };
+      }
+
+      function renderQuestionImagesHtml(images, maxHClass = 'max-h-56') {
+        if (!Array.isArray(images) || images.length === 0) return '';
+        return `<div class="flex flex-wrap gap-2 pt-1.5">${images.map((src, i) =>
+          `<img src="${src}" alt="Hình minh họa ${i + 1}" data-open-lightbox="true" class="${maxHClass} w-auto max-w-full rounded-lg border border-slate-200 bg-white p-1 object-contain cursor-pointer hover:border-indigo-400 transition">`
+        ).join('')}</div>`;
+      }
+
       // Parse structured .TXT / extracted Word exam file into 3 or 4 parts
       function parseTxtExamFile(txtContent) {
         const parsed = { part1: [], part2: [], part3: [], part4: [] };
@@ -3985,15 +4003,18 @@ ${rawText}`;
 
             const anyOptDetected = optPresent.A || optPresent.B || optPresent.C || optPresent.D;
             if (qText && anyOptDetected) {
+              const qImgRes = extractImageTokens(qText);
+              const collectedImgs = [...qImgRes.images];
+              const cleanOpts = ['A', 'B', 'C', 'D'].map(k => {
+                const oRes = extractImageTokens(optMatches[k] || '');
+                if (oRes.images.length) collectedImgs.push(...oRes.images);
+                return oRes.cleaned || '[Công thức / trống — bấm Sửa]';
+              });
               parsed.part1.push({
                 id: 'p1_imp_' + Date.now() + '_' + parsed.part1.length,
-                text: qText.trim(),
-                options: [
-                  optMatches.A || '[Công thức / trống — bấm Sửa]',
-                  optMatches.B || '[Công thức / trống — bấm Sửa]',
-                  optMatches.C || '[Công thức / trống — bấm Sửa]',
-                  optMatches.D || '[Công thức / trống — bấm Sửa]'
-                ],
+                text: qImgRes.cleaned,
+                options: cleanOpts,
+                images: collectedImgs,
                 answer: ['A', 'B', 'C', 'D'].indexOf(ansLetter),
                 hasExplicitAnswer,
                 explain
@@ -4031,10 +4052,18 @@ ${rawText}`;
                 const k = ['a', 'b', 'c', 'd'][statements.length];
                 statements.push({ key: k, text: `Ý ${k}`, answer: true });
               }
+              const qImgRes2 = extractImageTokens(qText);
+              const imgs2 = [...qImgRes2.images];
+              const cleanSts = statements.slice(0, 4).map(st => {
+                const sRes = extractImageTokens(st.text);
+                if (sRes.images.length) imgs2.push(...sRes.images);
+                return { ...st, text: sRes.cleaned || st.text };
+              });
               parsed.part2.push({
                 id: 'p2_imp_' + Date.now() + '_' + parsed.part2.length,
-                text: qText.trim(),
-                statements: statements.slice(0, 4),
+                text: qImgRes2.cleaned,
+                statements: cleanSts,
+                images: imgs2,
                 explain
               });
             }
@@ -4057,9 +4086,11 @@ ${rawText}`;
               }
             });
             if (qText) {
+              const qImgRes3 = extractImageTokens(qText);
               parsed.part3.push({
                 id: 'p3_imp_' + Date.now() + '_' + parsed.part3.length,
-                text: qText.trim(),
+                text: qImgRes3.cleaned,
+                images: qImgRes3.images,
                 answer,
                 tolerance: 0.05,
                 unit,
@@ -4095,9 +4126,11 @@ ${rawText}`;
                 );
               }
               const maxScore = round2(rubric.reduce((s, r) => s + r.points, 0));
+              const qImgRes4 = extractImageTokens(qText);
               parsed.part4.push({
                 id: 'p4_imp_' + Date.now() + '_' + parsed.part4.length,
-                text: qText.trim(),
+                text: qImgRes4.cleaned,
+                images: qImgRes4.images,
                 rubric,
                 maxScore
               });
@@ -4495,8 +4528,11 @@ ${rawText}`;
             const zip = await window.JSZip.loadAsync(arrayBuffer);
             const docFile = zip.file('word/document.xml');
             if (docFile) {
-              // 1) Đọc bản đồ rId -> embeddings/oleObject*.bin và giải mã sẵn toàn bộ công thức MathType
+              // 1) Đọc bản đồ rId -> embeddings/oleObject*.bin (MathType) và media/image*.(png|jpg|jpeg|gif|webp) (Hình vẽ câu hỏi)
               const oleLatexByRelId = {};
+              const imgTokenByRelId = {};
+              lastImportedMediaMap = {};
+              let imgSeq = 0;
               const relsFile = zip.file('word/_rels/document.xml.rels');
               if (relsFile) {
                 const relsXml = await relsFile.async('string');
@@ -4505,13 +4541,25 @@ ${rawText}`;
                 for (let i = 0; i < relEls.length; i++) {
                   const id = relEls[i].getAttribute('Id');
                   const target = relEls[i].getAttribute('Target') || '';
-                  if (id && /embeddings\/oleObject/i.test(target)) {
-                    const fullTarget = target.startsWith('word/') ? target : ('word/' + target.replace(/^\/+/, ''));
+                  if (!id) continue;
+                  const fullTarget = target.startsWith('word/') ? target : ('word/' + target.replace(/^\/+/, ''));
+                  if (/embeddings\/oleObject/i.test(target)) {
                     const oleEntry = zip.file(fullTarget);
                     if (oleEntry) {
                       const bin = await oleEntry.async('uint8array');
                       const latex = decodeMathTypeOleToLatex(bin);
                       if (latex) oleLatexByRelId[id] = latex;
+                    }
+                  } else if (/media\/.+\.(png|jpe?g|gif|webp)$/i.test(target)) {
+                    const imgEntry = zip.file(fullTarget);
+                    if (imgEntry) {
+                      const extMatch = target.match(/\.(png|jpe?g|gif|webp)$/i);
+                      const ext = (extMatch ? extMatch[1] : 'png').toLowerCase();
+                      const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
+                      const b64 = await imgEntry.async('base64');
+                      const tok = `IMG_${++imgSeq}`;
+                      lastImportedMediaMap[tok] = `data:${mime};base64,${b64}`;
+                      imgTokenByRelId[id] = tok;
                     }
                   }
                 }
@@ -4567,6 +4615,12 @@ ${rawText}`;
                           runTxt += ` $${oleLatexByRelId[rId]}$ `;
                         } else {
                           runTxt += ' [Công thức] ';
+                        }
+                      } else if (sln === 'drawing' || sln === 'pict') {
+                        const blip = sub.getElementsByTagNameNS('*', 'blip')[0] || sub.getElementsByTagNameNS('*', 'imagedata')[0];
+                        const rId = blip ? (blip.getAttribute('r:embed') || blip.getAttribute('r:id') || blip.getAttribute('embed') || blip.getAttribute('id') || '') : '';
+                        if (rId && imgTokenByRelId[rId]) {
+                          runTxt += ` [[IMG:${imgTokenByRelId[rId]}]] `;
                         }
                       }
                     }
@@ -5473,7 +5527,70 @@ ${JSON.stringify(allRubric)}
         })).join('');
       }
 
-      function buildSingleCodeDocxXml(code, vb, includeAnswers) {
+      function registerDocxImage(dataUrl, mediaCollector) {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.includes('base64,')) return null;
+        const existing = mediaCollector.find(m => m.dataUrl === dataUrl);
+        if (existing) return existing;
+        const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+        const mime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/png';
+        const ext = mime.includes('png') ? 'png' : (mime.includes('gif') ? 'gif' : 'jpeg');
+        const base64 = dataUrl.split('base64,')[1];
+        const idx = mediaCollector.length + 1;
+        const item = {
+          rId: `rImg${idx}`,
+          docPrId: 100 + idx,
+          filename: `img${idx}.${ext}`,
+          ext,
+          mime,
+          base64,
+          dataUrl,
+          cx: 3657600, // 4.0 inch default
+          cy: 2438400  // 2.67 inch default
+        };
+        mediaCollector.push(item);
+        return item;
+      }
+
+      async function measureMediaCollectorDimensions(mediaCollector) {
+        await Promise.all((mediaCollector || []).map(item => new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 4.5 * 914400; // 4.5 inch in EMU
+            const maxH = 3.0 * 914400; // 3.0 inch in EMU
+            const natW = (img.naturalWidth || 400) * 9525; // 96dpi -> EMU
+            const natH = (img.naturalHeight || 300) * 9525;
+            const scale = Math.min(1, maxW / natW, maxH / natH);
+            item.cx = Math.max(914400, Math.round(natW * scale));
+            item.cy = Math.max(685800, Math.round(natH * scale));
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = item.dataUrl;
+        })));
+      }
+
+      function docxImageParagraphs(images, mediaCollector) {
+        if (!Array.isArray(images) || images.length === 0 || !mediaCollector) return '';
+        return images.map(src => {
+          const m = registerDocxImage(src, mediaCollector);
+          if (!m) return '';
+          return (
+            `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr>` +
+            `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
+            `<wp:extent cx="__CX_${m.rId}__" cy="__CY_${m.rId}__"/>` +
+            `<wp:docPr id="${m.docPrId}" name="Picture ${m.docPrId}"/>` +
+            `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
+            `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+            `<pic:pic><pic:nvPicPr><pic:cNvPr id="${m.docPrId}" name="${m.filename}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+            `<pic:blipFill><a:blip r:embed="${m.rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+            `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="__CX_${m.rId}__" cy="__CY_${m.rId}__"/></a:xfrm>` +
+            `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
+            `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+          );
+        }).join('');
+      }
+
+      function buildSingleCodeDocxXml(code, vb, includeAnswers, mediaCollector = []) {
         const schoolHdr = (document.getElementById('shuf-header-school')?.value || 'TRƯỜNG THPT VÕ THỊ SÁU · TỔ VẬT LÍ – CÔNG NGHỆ').trim();
         const examHdr = (document.getElementById('shuf-header-exam')?.value || config.examTitle || 'ĐỀ KIỂM TRA MÔN VẬT LÝ').trim();
         let xml = '';
@@ -5494,6 +5611,7 @@ ${JSON.stringify(allRubric)}
               ],
               before: 60, after: 35
             });
+            xml += docxImageParagraphs(q.images, mediaCollector);
             xml += buildPart1OptionsDocxXml(q.options, q.answer, includeAnswers);
           });
         }
@@ -5509,6 +5627,7 @@ ${JSON.stringify(allRubric)}
               ],
               before: 60, after: 40
             });
+            xml += docxImageParagraphs(q.images, mediaCollector);
             (q.statements || []).forEach(st => {
               const tag = includeAnswers ? (st.answer ? ' [Đúng]' : ' [Sai]') : '';
               xml += docxP('', {
@@ -5537,6 +5656,7 @@ ${JSON.stringify(allRubric)}
               ],
               before: 60, after: 40
             });
+            xml += docxImageParagraphs(q.images, mediaCollector);
             if (includeAnswers) {
               xml += docxP(`   → Đáp án: ${q.answer} ${q.unit || ''}`, { bold: true, color: 'B45309', before: 10, after: 40 });
             }
@@ -5554,6 +5674,7 @@ ${JSON.stringify(allRubric)}
               ],
               before: 60, after: 40
             });
+            xml += docxImageParagraphs(q.images, mediaCollector);
             if (includeAnswers && q.rubric && q.rubric.length > 0) {
               q.rubric.forEach(r => {
                 xml += docxP(`   • ${r.label} (${r.points}đ)`, { italic: true, color: '475569', before: 15, after: 25 });
@@ -5604,17 +5725,31 @@ ${JSON.stringify(allRubric)}
         return xml;
       }
 
-      async function downloadDocxFromBodyXml(bodyXml, filename) {
+      async function downloadDocxFromBodyXml(bodyXml, filename, mediaCollector = []) {
         if (typeof window.JSZip === 'undefined') {
           showToast('Thư viện xuất Word (.docx) chưa tải xong. Vui lòng kiểm tra kết nối mạng.', 'error');
           return;
         }
+        let finalBodyXml = bodyXml;
+        if (mediaCollector && mediaCollector.length > 0) {
+          await measureMediaCollectorDimensions(mediaCollector);
+          mediaCollector.forEach(m => {
+            finalBodyXml = finalBodyXml
+              .split(`__CX_${m.rId}__`).join(String(m.cx))
+              .split(`__CY_${m.rId}__`).join(String(m.cy));
+          });
+        }
+
         const zip = new window.JSZip();
         zip.file('[Content_Types].xml',
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
           '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Default Extension="png" ContentType="image/png"/>' +
+          '<Default Extension="jpeg" ContentType="image/jpeg"/>' +
+          '<Default Extension="jpg" ContentType="image/jpeg"/>' +
+          '<Default Extension="gif" ContentType="image/gif"/>' +
           '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
           '</Types>'
         );
@@ -5624,10 +5759,29 @@ ${JSON.stringify(allRubric)}
           '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
           '</Relationships>'
         );
-        zip.folder('word').file('document.xml',
+        const wordFolder = zip.folder('word');
+        if (mediaCollector && mediaCollector.length > 0) {
+          const mediaFolder = wordFolder.folder('media');
+          const relRows = mediaCollector.map(m => {
+            mediaFolder.file(m.filename, m.base64, { base64: true });
+            return `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.filename}"/>`;
+          }).join('');
+          wordFolder.folder('_rels').file('document.xml.rels',
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            relRows +
+            '</Relationships>'
+          );
+        }
+        wordFolder.file('document.xml',
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-          '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">' +
-          '<w:body>' + bodyXml +
+          '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" ' +
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
+          'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+          'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+          'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+          '<w:body>' + finalBodyXml +
           '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1417"/></w:sectPr>' +
           '</w:body></w:document>'
         );
@@ -5937,9 +6091,27 @@ ${JSON.stringify(allRubric)}
               `;
             }
 
+            const edImgsHtml = `
+              <div class="pt-1.5 border-t border-indigo-200/70 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-slate-600">Hình ảnh kèm câu hỏi (${(q.images || []).length} hình):</span>
+                  <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Thêm hình ảnh
+                    <input type="file" accept="image/*" data-shuf-add-img="${key}" class="hidden">
+                  </label>
+                </div>
+                ${(q.images && q.images.length > 0) ? `<div class="flex flex-wrap gap-2">${q.images.map((src, imgI) => `
+                  <div class="relative inline-block">
+                    <img src="${src}" alt="Hình ${imgI + 1}" class="h-24 w-auto rounded-lg border border-slate-300 bg-white p-0.5 object-contain">
+                    <button type="button" data-shuf-del-img="${key}|${imgI}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center shadow hover:bg-rose-700" title="Xóa hình này">×</button>
+                  </div>
+                `).join('')}</div>` : ''}
+              </div>
+            `;
             return `
               <div class="p-3.5 rounded-xl border-2 border-indigo-400 bg-indigo-50/30 space-y-3" data-shuf-editor-card="${key}">
                 ${bodyEditor}
+                ${edImgsHtml}
                 <div class="flex items-center justify-end gap-2 pt-1">
                   <button type="button" data-shuf-cancel-edit="1" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold">Hủy</button>
                   <button type="button" data-shuf-save-edit="${key}" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs">
@@ -5955,6 +6127,7 @@ ${JSON.stringify(allRubric)}
           if (partNum === 1) {
             contentHtml = `
               <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              ${renderQuestionImagesHtml(q.images, "max-h-44")}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-xs">
                 ${(q.options || []).map((opt, oi) => {
                   const isAns = (oi === q.answer);
@@ -5965,6 +6138,7 @@ ${JSON.stringify(allRubric)}
           } else if (partNum === 2) {
             contentHtml = `
               <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              ${renderQuestionImagesHtml(q.images, "max-h-44")}
               <div class="space-y-1 pt-1 text-xs">
                 ${(q.statements || []).map(st => `
                   <div class="flex items-start justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50/80 border border-slate-100">
@@ -5977,11 +6151,13 @@ ${JSON.stringify(allRubric)}
           } else if (partNum === 3) {
             contentHtml = `
               <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              ${renderQuestionImagesHtml(q.images, "max-h-44")}
               <div class="text-xs text-emerald-800 font-semibold pt-1">Đáp án: <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">${escapeHtml(q.answer)}${q.unit ? ' ' + escapeHtml(q.unit) : ''}</span></div>
             `;
           } else {
             contentHtml = `
               <p class="text-xs sm:text-sm text-slate-800 font-medium leading-snug whitespace-pre-line">${renderMathTextHtml(cleanQuestionText(q.text))}</p>
+              ${renderQuestionImagesHtml(q.images, "max-h-44")}
               <div class="text-xs text-indigo-700 font-semibold pt-1">Tự luận · Điểm tối đa: ${q.maxScore || 1.5}đ</div>
             `;
           }
@@ -7125,7 +7301,37 @@ function goiGeminiChamAnh(imageBlobs) {
           showToast(`Đã thêm 1 câu mới vào Phần ${['I','II','III','IV'][targetPart - 1]}.`, 'info');
         });
 
+        shufListEl.addEventListener('change', e => {
+          const inp = e.target.closest('[data-shuf-add-img]');
+          if (!inp || !inp.files || !inp.files[0]) return;
+          const [pTag, idxStr] = inp.dataset.shufAddImg.split(':');
+          const pNum = parseInt(pTag.slice(1), 10);
+          const idx = parseInt(idxStr, 10);
+          const q = examBank[`part${pNum}`][idx];
+          if (!q) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            if (!Array.isArray(q.images)) q.images = [];
+            q.images.push(ev.target.result);
+            renderShuffleSourcePreview();
+            showToast('Đã thêm hình ảnh vào câu hỏi (sẽ giữ nguyên khi trộn & xuất Word)!', 'success');
+          };
+          reader.readAsDataURL(inp.files[0]);
+          inp.value = '';
+        });
+
         shufListEl.addEventListener('click', e => {
+          const delImgBtn = e.target.closest('[data-shuf-del-img]');
+          if (delImgBtn) {
+            const [key, imgIdxStr] = delImgBtn.dataset.shufDelImg.split('|');
+            const [pTag, idxStr] = key.split(':');
+            const q = examBank[`part${parseInt(pTag.slice(1), 10)}`][parseInt(idxStr, 10)];
+            if (q && Array.isArray(q.images)) {
+              q.images.splice(parseInt(imgIdxStr, 10), 1);
+              renderShuffleSourcePreview();
+            }
+            return;
+          }
           if (e.target.closest('[data-open-eq-editor]')) {
             const modal = document.getElementById('equation-editor-modal');
             const input = document.getElementById('eq-latex-input');
@@ -7277,12 +7483,13 @@ function goiGeminiChamAnh(imageBlobs) {
             return;
           }
           let fullXml = '';
+          const mediaCollector = [];
           codes.forEach((code, idx) => {
             if (idx > 0) fullXml += docxPageBreak();
-            fullXml += buildSingleCodeDocxXml(code, examVariants[code], false);
+            fullXml += buildSingleCodeDocxXml(code, examVariants[code], false, mediaCollector);
           });
           fullXml += docxPageBreak() + buildAnswerKeysDocxXml(codes);
-          await downloadDocxFromBodyXml(fullXml, `Bo_De_Tron_Vat_Ly_${codes[0]}_${codes[codes.length - 1]}.docx`);
+          await downloadDocxFromBodyXml(fullXml, `Bo_De_Tron_Vat_Ly_${codes[0]}_${codes[codes.length - 1]}.docx`, mediaCollector);
         });
         document.getElementById('export-key-docx-btn').addEventListener('click', async () => {
           const codes = Object.keys(examVariants || {}).sort();
@@ -7296,8 +7503,9 @@ function goiGeminiChamAnh(imageBlobs) {
             const code = dlBtn.dataset.dlDocxCode;
             const vb = examVariants[code];
             if (vb) {
-              const xml = buildSingleCodeDocxXml(code, vb, false);
-              await downloadDocxFromBodyXml(xml, `De_Vat_Ly_Ma_${code}.docx`);
+              const mediaCollector = [];
+              const xml = buildSingleCodeDocxXml(code, vb, false, mediaCollector);
+              await downloadDocxFromBodyXml(xml, `De_Vat_Ly_Ma_${code}.docx`, mediaCollector);
             }
             return;
           }
