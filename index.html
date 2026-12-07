@@ -2403,6 +2403,84 @@
         }
       }
 
+      function createSampleEssayPhotoDataUrl(studentName, className, qualityLevel) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 1100;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = '#dbeafe';
+        ctx.lineWidth = 1.2;
+        for (let y = 90; y < 1060; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(40, y);
+          ctx.lineTo(860, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(95, 40);
+        ctx.lineTo(95, 1060);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 24px "Segoe UI", cursive, sans-serif';
+        ctx.fillText('BÀI LÀM PHẦN IV — TỰ LUẬN VẬT LÍ', 115, 72);
+        ctx.font = 'italic 20px "Segoe UI", cursive, sans-serif';
+        ctx.fillText(`Họ và tên: ${studentName}   —   Lớp: ${className}`, 115, 114);
+
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = '20px "Segoe UI", cursive, sans-serif';
+        const lines = qualityLevel === 'high' ? [
+          'Câu 1 (1,5đ):',
+          '  Tóm tắt: m1 = 0,5 kg; t1 = 120 °C; c1 = 380 J/(kg.K)',
+          '           m2 = 1 kg;   t2 = 20 °C;  c2 = 4200 J/(kg.K)',
+          '  Áp dụng phương trình cân bằng nhiệt: Q_tỏa = Q_thu',
+          '  ⇔ m1.c1.(t1 - t) = m2.c2.(t - t2)',
+          '  ⇔ 0,5 × 380 × (120 - t) = 1 × 4200 × (t - 20)',
+          '  ⇔ 190.(120 - t) = 4200.(t - 20)',
+          '  ⇔ 22800 - 190t = 4200t - 84000',
+          '  ⇔ 4390t = 106800  ⇒  t ≈ 24,3 °C.',
+          '',
+          'Câu 2 (1,5đ):',
+          '  Đổi đơn vị: V = 8,31 lít = 8,31 × 10⁻³ m³',
+          '              T1 = 27 + 273 = 300 K ; T2 = 177 + 273 = 450 K',
+          '  a) Áp dụng phương trình Clapeyron: p1.V = n.R.T1',
+          '     ⇒ p1 = (0,5 × 8,31 × 300) / (8,31 × 10⁻³) = 1,5 × 10⁵ Pa (150 kPa).',
+          '  b) Quá trình đẳng tích (V = const): p2 / T2 = p1 / T1',
+          '     ⇒ p2 = p1 × (T2 / T1) = 1,5 × 10⁵ × (450 / 300) = 2,25 × 10⁵ Pa.'
+        ] : [
+          'Câu 1 (1,5đ):',
+          '  Áp dụng phương trình cân bằng nhiệt: Q_tỏa = Q_thu',
+          '  ⇔ m1.c1.(t1 - t) = m2.c2.(t - t2)',
+          '  ⇔ 0,5 × 380 × (120 - t) = 1 × 4200 × (t - 20)',
+          '  ⇔ 4390t = 106800 ⇒ t ≈ 24,3 °C.',
+          '',
+          'Câu 2 (1,5đ):',
+          '  Đổi: V = 8,31.10⁻³ m³, T1 = 300 K, T2 = 450 K',
+          '  a) p1 = nRT1 / V = (0,5 × 8,31 × 300) / (8,31 × 10⁻³) = 1,5 × 10⁵ Pa',
+          '  b) Do chưa kịp tính p2 nên để trống ý b.'
+        ];
+
+        let y = 178;
+        lines.forEach(line => {
+          ctx.fillText(line, 115, y);
+          y += 34;
+        });
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.strokeRect(650, 990, 200, 42);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '14px monospace';
+        ctx.fillText('ẢNH CHỤP BÀI LÀM', 672, 1016);
+
+        return canvas.toDataURL('image/png');
+      }
+
       function initSampleInbox() {
         const photo1 = createSampleEssayPhotoDataUrl('Trần Gia Bảo', '12A6', 'high');
         const photo2 = createSampleEssayPhotoDataUrl('Lê Thị Ngọc Hân', '11A11', 'medium');
