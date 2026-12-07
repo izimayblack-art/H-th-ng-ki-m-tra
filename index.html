@@ -2096,6 +2096,10 @@
           dl.innerHTML = list.map(c => `<option value="${c}"></option>`).join('');
         }
 
+        const copyBtnEl = document.getElementById('copy-sync-link-btn');
+        if (copyBtnEl) copyBtnEl.innerHTML = `<i data-lucide="link" class="w-4 h-4"></i> Sao chép Link Khối ${activeGrade}`;
+        const copyPaperEl = document.getElementById('author-copy-paper-link-btn');
+        if (copyPaperEl) copyPaperEl.innerHTML = `<i data-lucide="camera" class="w-4 h-4"></i> Link giấy Khối ${activeGrade}`;
         syncConfigAndBankToUI();
         if (activeTab === 'author') renderAuthorWorkspace();
         if (activeTab === 'shuffle') renderShuffleTab();
@@ -7036,12 +7040,12 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
           const baseNoHash = window.location.href.split('#')[0].split('?')[0];
           if (config.appsScriptUrl && config.appsScriptUrl.startsWith('https://')) {
             await syncExamToStudents(true, true);
-            const shortUrl = `${baseNoHash}?mode=hs`;
-            copyTextToClipboard(shortUrl, `Đã đồng bộ đề lên Google Sheets & sao chép Link ngắn cho HS: ${shortUrl}`);
+            const shortUrl = `${baseNoHash}?mode=hs&khoi=${activeGrade}`;
+            copyTextToClipboard(shortUrl, `Đã đồng bộ đề Khối ${activeGrade} & sao chép Link cho HS: ${shortUrl}`);
           } else {
             const hash = encodeExamPayloadToHash();
-            const shareUrl = `${baseNoHash}?mode=hs#de=${hash}`;
-            copyTextToClipboard(shareUrl, 'Đã sao chép Link làm bài cho học sinh!');
+            const shareUrl = `${baseNoHash}?mode=hs&khoi=${activeGrade}#de=${hash}`;
+            copyTextToClipboard(shareUrl, `Đã sao chép Link làm bài Khối ${activeGrade} cho học sinh!`);
           }
         });
 
