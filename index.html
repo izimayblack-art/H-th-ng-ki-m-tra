@@ -2099,6 +2099,10 @@
         syncConfigAndBankToUI();
         if (activeTab === 'author') renderAuthorWorkspace();
         if (activeTab === 'shuffle') renderShuffleTab();
+        // Tự động tải đúng đề của khối vừa chọn từ Google Sheets (để 3 khối 10, 11, 12 chạy song song độc lập)
+        if (!cloudGradeFetched[activeGrade] && config.appsScriptUrl && config.appsScriptUrl.startsWith('https://')) {
+          fetchGradeExamFromCloud(activeGrade, activeTab === 'exam');
+        }
       }
 
       function getBankMetrics() {
@@ -2281,6 +2285,67 @@
         if (el) el.classList.add('hidden');
       }
 
+      const cloudGradeFetched = {};
+      async function fetchGradeExamFromCloud(targetGrade, showLoader = false) {
+        if (!config.appsScriptUrl || !config.appsScriptUrl.startsWith('https://')) return false;
+        const gKey = String(targetGrade || activeGrade);
+        let loadTimer = null;
+        if (showLoader) {
+          showLoadingOverlay(
+            `Đang tải đề Khối ${gKey}...`,
+            'Hệ Thống Kiểm Tra Môn Vật Lý · GV: Nguyễn Đức Duy',
+            45,
+            `<div class="flex items-center gap-2 text-indigo-700 font-medium"><span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span><span>Đang lấy đúng đề Khối ${gKey} từ Google Sheets...</span></div>`
+          );
+          loadTimer = setTimeout(() => hideLoadingOverlay(), 4500);
+        }
+        try {
+          const sep = config.appsScriptUrl.includes('?') ? '&' : '?';
+          const resp = await fetch(`${config.appsScriptUrl}${sep}action=get_exam&grade=${gKey}&_t=${Date.now()}`);
+          const data = resp.ok ? await resp.json() : null;
+          if (data && data.examBank && Array.isArray(data.examBank.part1)) {
+            const respGrade = data.grade ? String(data.grade) : gKey;
+            // Chỉ nạp vào đúng khối tương ứng, tuyệt đối không để khối này đè lên khối khác
+            if (respGrade === gKey) {
+              examBanks[gKey] = data.examBank;
+              cloudGradeFetched[gKey] = true;
+              try { localStorage.setItem('exam4p_banks_v3', JSON.stringify(examBanks)); } catch (e) {}
+              if (gKey === activeGrade) {
+                examBank = examBanks[gKey];
+                if (data.examVariants && Object.keys(data.examVariants).length > 0) {
+                  examVariants = data.examVariants;
+                  saveExamVariants();
+                }
+                const cloudUpdates = {
+                  examTitle: data.examTitle || config.examTitle,
+                  durationMinutes: data.durationMinutes || config.durationMinutes,
+                  examCodeCount: data.examCodeCount || config.examCodeCount || 8,
+                  scoreColumn: data.scoreColumn || config.scoreColumn || 'KTTX 1',
+                  p1PointPerQ: data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ,
+                  p1PointExpr: data.p1PointExpr || String(data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ),
+                  p2Mode: data.p2Mode || config.p2Mode || 'bgd',
+                  p2PointPerItem: data.p2PointPerItem != null ? data.p2PointPerItem : config.p2PointPerItem,
+                  p3PointPerQ: data.p3PointPerQ != null ? data.p3PointPerQ : config.p3PointPerQ
+                };
+                if (data.teacherPinHash) cloudUpdates.teacherPinHash = data.teacherPinHash;
+                saveConfig(cloudUpdates);
+                syncConfigAndBankToUI();
+                if (activeTab === 'author') renderAuthorWorkspace();
+                if (activeTab === 'shuffle') renderShuffleTab();
+                const startStatusEl = document.getElementById('start-sync-text');
+                if (startStatusEl) startStatusEl.textContent = `Đã tải đề Khối ${gKey} mới nhất`;
+              }
+              return true;
+            }
+          }
+        } catch (e) { /* silent fallback */ }
+        finally {
+          if (loadTimer) clearTimeout(loadTimer);
+          if (showLoader) hideLoadingOverlay();
+        }
+        return false;
+      }
+
       function tryLoadSyncedExamFromHashOrCloud() {
         // Check if opened via student-only link (?mode=hs or #de=...)
         try {
@@ -2325,142 +2390,13 @@
           }
         } catch (e) { /* ignore invalid hash */ }
 
-        // 2. If Apps Script URL is set, fetch latest exam from Google Sheets (với hiệu ứng đang tải đề khi HS mở link)
+        // 2. If Apps Script URL is set, fetch active grade immediately + preload other grades in background so 3 grades run independently
         if (config.appsScriptUrl && config.appsScriptUrl.startsWith('https://')) {
-          let loadTimer = null;
-          if (isStudentOnlyLink) {
-            showLoadingOverlay(
-              'Đang tải đề kiểm tra mới nhất...',
-              'Hệ Thống Kiểm Tra Môn Vật Lý · GV: Nguyễn Đức Duy',
-              35,
-              `<div class="flex items-center gap-2 text-indigo-700 font-medium"><span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span><span>Đang đồng bộ câu hỏi &amp; bộ mã đề từ máy chủ...</span></div>`
-            );
-            loadTimer = setTimeout(() => hideLoadingOverlay(), 4500);
-          }
-          const sep = config.appsScriptUrl.includes('?') ? '&' : '?';
-          fetch(`${config.appsScriptUrl}${sep}action=get_exam&grade=${activeGrade}`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-              if (data && data.examBank && Array.isArray(data.examBank.part1)) {
-                const g = (data.grade === '10' || data.grade === '11' || data.grade === '12') ? data.grade : activeGrade;
-                examBanks[g] = data.examBank;
-                if (g === activeGrade) examBank = examBanks[g];
-                if (data.examVariants && Object.keys(data.examVariants).length > 0) {
-                  examVariants = data.examVariants;
-                  saveExamVariants();
-                }
-                const cloudUpdates = {
-                  examTitle: data.examTitle || config.examTitle,
-                  durationMinutes: data.durationMinutes || config.durationMinutes,
-                  examCodeCount: data.examCodeCount || config.examCodeCount || 8,
-                  scoreColumn: data.scoreColumn || config.scoreColumn || 'KTTX 1',
-                  p1PointPerQ: data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ,
-                  p1PointExpr: data.p1PointExpr || String(data.p1PointPerQ != null ? data.p1PointPerQ : config.p1PointPerQ),
-                  p2Mode: data.p2Mode || config.p2Mode || 'bgd',
-                  p2PointPerItem: data.p2PointPerItem != null ? data.p2PointPerItem : config.p2PointPerItem,
-                  p3PointPerQ: data.p3PointPerQ != null ? data.p3PointPerQ : config.p3PointPerQ
-                };
-                if (data.teacherPinHash) cloudUpdates.teacherPinHash = data.teacherPinHash;
-                saveConfig(cloudUpdates);
-                syncConfigAndBankToUI();
-                showToast('Đã tự động đồng bộ đề mới nhất từ Google Sheets!', 'success');
-              }
-            })
-            .catch(() => { /* silent fallback */ })
-            .finally(() => {
-              if (loadTimer) clearTimeout(loadTimer);
-              if (isStudentOnlyLink) {
-                showLoadingOverlay(
-                  'Đã tải xong đề kiểm tra!',
-                  'Sẵn sàng vào phòng thi',
-                  100,
-                  `<div class="flex items-center gap-2 text-emerald-700 font-semibold"><span>✓</span><span>Đề thi 4 phần đã sẵn sàng!</span></div>`
-                );
-                setTimeout(() => hideLoadingOverlay(), 350);
-              }
-            });
+          fetchGradeExamFromCloud(activeGrade, isStudentOnlyLink);
+          ['10', '11', '12'].forEach(g => {
+            if (g !== activeGrade) fetchGradeExamFromCloud(g, false);
+          });
         }
-      }
-
-      // ============================================================
-      // 4. SAMPLE HANDWRITTEN ESSAY CANVAS & SAMPLE INBOX
-      // ============================================================
-      function createSampleEssayPhotoDataUrl(studentName, className, qualityLevel) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 900;
-        canvas.height = 1100;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#fffdf7';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.strokeStyle = '#dbeafe';
-        ctx.lineWidth = 1.2;
-        for (let y = 90; y < 1060; y += 34) {
-          ctx.beginPath();
-          ctx.moveTo(40, y);
-          ctx.lineTo(860, y);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = '#fca5a5';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(95, 40);
-        ctx.lineTo(95, 1060);
-        ctx.stroke();
-
-        ctx.fillStyle = '#1e3a8a';
-        ctx.font = 'bold 24px "Segoe UI", cursive, sans-serif';
-        ctx.fillText('BÀI LÀM PHẦN IV — TỰ LUẬN VẬT LÍ', 115, 72);
-        ctx.font = 'italic 20px "Segoe UI", cursive, sans-serif';
-        ctx.fillText(`Họ và tên: ${studentName}   —   Lớp: ${className}`, 115, 114);
-
-        ctx.fillStyle = '#1d4ed8';
-        ctx.font = '20px "Segoe UI", cursive, sans-serif';
-        const lines = qualityLevel === 'high' ? [
-          'Câu 1 (1,5đ):',
-          '  Tóm tắt: m1 = 0,5 kg; t1 = 120 °C; c1 = 380 J/(kg.K)',
-          '           m2 = 1 kg;   t2 = 20 °C;  c2 = 4200 J/(kg.K)',
-          '  Áp dụng phương trình cân bằng nhiệt: Q_tỏa = Q_thu',
-          '  ⇔ m1.c1.(t1 - t) = m2.c2.(t - t2)',
-          '  ⇔ 0,5 × 380 × (120 - t) = 1 × 4200 × (t - 20)',
-          '  ⇔ 190.(120 - t) = 4200.(t - 20)',
-          '  ⇔ 22800 - 190t = 4200t - 84000',
-          '  ⇔ 4390t = 106800  ⇒  t ≈ 24,3 °C.',
-          '',
-          'Câu 2 (1,5đ):',
-          '  Đổi đơn vị: V = 8,31 lít = 8,31 × 10⁻³ m³',
-          '              T1 = 27 + 273 = 300 K ; T2 = 177 + 273 = 450 K',
-          '  a) Áp dụng phương trình Clapeyron: p1.V = n.R.T1',
-          '     ⇒ p1 = (0,5 × 8,31 × 300) / (8,31 × 10⁻³) = 1,5 × 10⁵ Pa (150 kPa).',
-          '  b) Quá trình đẳng tích (V = const): p2 / T2 = p1 / T1',
-          '     ⇒ p2 = p1 × (T2 / T1) = 1,5 × 10⁵ × (450 / 300) = 2,25 × 10⁵ Pa.'
-        ] : [
-          'Câu 1 (1,5đ):',
-          '  Áp dụng phương trình cân bằng nhiệt: Q_tỏa = Q_thu',
-          '  ⇔ m1.c1.(t1 - t) = m2.c2.(t - t2)',
-          '  ⇔ 0,5 × 380 × (120 - t) = 1 × 4200 × (t - 20)',
-          '  ⇔ 4390t = 106800 ⇒ t ≈ 24,3 °C.',
-          '',
-          'Câu 2 (1,5đ):',
-          '  Đổi: V = 8,31.10⁻³ m³, T1 = 300 K, T2 = 450 K',
-          '  a) p1 = nRT1 / V = (0,5 × 8,31 × 300) / (8,31 × 10⁻³) = 1,5 × 10⁵ Pa',
-          '  b) Do chưa kịp tính p2 nên để trống ý b.'
-        ];
-
-        let y = 178;
-        lines.forEach(line => {
-          ctx.fillText(line, 115, y);
-          y += 34;
-        });
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.strokeRect(650, 990, 200, 42);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '14px monospace';
-        ctx.fillText('ẢNH CHỤP BÀI LÀM', 672, 1016);
-
-        return canvas.toDataURL('image/png');
       }
 
       function initSampleInbox() {
