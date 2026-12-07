@@ -774,11 +774,7 @@
               <i data-lucide="shuffle" class="w-5 h-5 text-indigo-600"></i>
               Trộn Đề Kiểm Tra &amp; Xuất File Word (.docx)
             </h2>
-            <div class="mt-2 inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1">
-              <button type="button" data-grade="10" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 10</button>
-              <button type="button" data-grade="11" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Khối 11</button>
-              <button type="button" data-grade="12" class="author-grade-btn px-3 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">Khối 12</button>
-            </div>
+
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Hỗ trợ đề 3 phần hoặc 4 phần · Giữ nguyên đáp án gạch chân · Trộn thành nhiều mã đề và xuất ra file Word (.docx) chuẩn in ấn.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -787,6 +783,19 @@
               <span>Tải file Word (.docx) đề gốc</span>
               <input type="file" id="shuffle-upload-docx-input" accept=".docx,.txt,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
             </label>
+          </div>
+        </div>
+
+        <!-- Gemini API Key Bar (lưu riêng trên trình duyệt GV, an toàn không bị GitHub/Google khóa) -->
+        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="flex items-center gap-2 shrink-0">
+            <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
+            <span class="text-xs font-bold text-amber-900">Khóa Gemini API (AI đọc &amp; giải đề):</span>
+          </div>
+          <div class="flex-1 flex items-center gap-2">
+            <input type="password" id="shuf-gemini-key-input" placeholder="Dán khóa API (AQ....) vào đây rồi bấm Lưu Key (chỉ cần nhập 1 lần trên máy thầy)..." class="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-mono outline-none focus:ring-2 focus:ring-amber-500">
+            <button type="button" id="shuf-save-key-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">Lưu Key</button>
+            <span id="shuf-key-status" class="hidden sm:inline-block text-[11px] font-semibold text-emerald-700 shrink-0"></span>
           </div>
         </div>
 
@@ -1973,10 +1982,7 @@
           const list = CLASSES_BY_GRADE[activeGrade] || ['10A1', '11A5', '12A6'];
           dl.innerHTML = list.map(c => `<option value="${c}"></option>`).join('');
         }
-        const shufExamInput = document.getElementById('shuf-header-exam');
-        if (shufExamInput && /^ĐỀ KIỂM TRA MÔN VẬT LÝ/i.test(shufExamInput.value.trim())) {
-          shufExamInput.value = `ĐỀ KIỂM TRA MÔN VẬT LÝ — KHỐI ${activeGrade}`;
-        }
+
         syncConfigAndBankToUI();
         if (activeTab === 'author') renderAuthorWorkspace();
         if (activeTab === 'shuffle') renderShuffleTab();
@@ -6005,6 +6011,10 @@ ${JSON.stringify(allRubric)}
       }
 
       function renderShuffleTab() {
+        const shufKeyIn = document.getElementById('shuf-gemini-key-input');
+        const shufKeySt = document.getElementById('shuf-key-status');
+        if (shufKeyIn && !shufKeyIn.value && config.geminiApiKey) shufKeyIn.value = config.geminiApiKey;
+        if (shufKeySt) shufKeySt.textContent = (config.geminiApiKey && config.geminiApiKey.trim().length > 10) ? '✓ Đã lưu Key' : '';
         const m = getBankMetrics();
         const partCount = examBank.part4.length > 0 ? 4 : 3;
         const sumEl = document.getElementById('shuf-source-summary');
@@ -7014,6 +7024,16 @@ function goiGeminiChamAnh(imageBlobs) {
         });
 
         // Shuffle & Export Word (.docx) Tab events
+        document.getElementById('shuf-save-key-btn').addEventListener('click', () => {
+          const val = (document.getElementById('shuf-gemini-key-input')?.value || '').trim();
+          saveConfig({ geminiApiKey: val });
+          const cfgIn = document.getElementById('cfg-gemini-key');
+          if (cfgIn) cfgIn.value = val;
+          const quickIn = document.getElementById('quick-gemini-key-input');
+          if (quickIn) quickIn.value = val;
+          renderShuffleTab();
+          showToast(val ? 'Đã lưu khóa Gemini API trên trình duyệt (dùng cho cả Trộn đề & Soạn đề)!' : 'Đã xóa khóa Gemini API.', val ? 'success' : 'info');
+        });
         document.getElementById('shuffle-upload-docx-input').addEventListener('change', async e => {
           if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
