@@ -95,6 +95,20 @@
       padding: 0 2px;
       margin-left: -1px;
     }
+    /* Chống in trang / Lưu PDF đề thi & chống bôi đen copy */
+    #exam-active-screen {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #exam-active-screen input, #exam-active-screen textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    @media print {
+      body * { visibility: hidden !important; display: none !important; }
+      body { background: #000000 !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -291,7 +305,7 @@
       <!-- 1B. Active Exam Workspace -->
       <div id="exam-active-screen" class="hidden space-y-5 animate-fade-in relative select-none">
         <!-- Watermark in chìm tên học sinh chống chụp màn hình chia sẻ đề -->
-        <div id="exam-watermark-layer" class="pointer-events-none fixed inset-0 z-30 opacity-[0.065]" style="background-repeat: repeat;"></div>
+        <div id="exam-watermark-layer" class="pointer-events-none fixed inset-0 z-30 opacity-[0.11]" style="background-repeat: repeat;"></div>
         <!-- Sticky Exam Control Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
@@ -1228,6 +1242,20 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Instant Anti-Screenshot Blackout Shield (Phủ đen toàn màn hình khi phát hiện chụp ảnh / rời phòng thi) -->
+  <div id="anti-screenshot-shield" class="hidden fixed inset-0 z-[100] bg-black text-white flex flex-col items-center justify-center p-6 text-center select-none">
+    <div class="max-w-md space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-full bg-rose-600/20 border-2 border-rose-500 flex items-center justify-center text-rose-400">
+        <i data-lucide="shield-off" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-xl font-extrabold text-rose-400 tracking-tight">MÀN HÌNH ĐÃ BỊ CHE ĐEN BẢO MẬT</h3>
+      <p id="anti-screenshot-reason" class="text-sm text-slate-300 leading-relaxed">Hệ thống phát hiện thao tác chụp màn hình hoặc rời khỏi cửa sổ phòng thi. Nội dung đề thi đã tự động che đen và ghi nhận vào bảng điểm Giám sát của giáo viên.</p>
+      <button type="button" id="dismiss-blackout-btn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-lg transition">
+        Quay lại làm bài thi
+      </button>
     </div>
   </div>
 
@@ -2560,8 +2588,12 @@
       function applyStudentWatermark(student) {
         const layer = document.getElementById('exam-watermark-layer');
         if (!layer) return;
-        const label = `${student.name} - ${student.className} - Đề ${student.code}`;
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="190"><text x="15" y="100" fill="#1e3a8a" font-family="Arial,sans-serif" font-size="14" font-weight="bold" transform="rotate(-24 160 95)">${label.replace(/[<>&"]/g, '')}</text></svg>`;
+        const safeLabel = `${student.name} · ${student.className} · Mã ${student.code}`.replace(/[<>&"]/g, '');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">` +
+          `<text x="8" y="45" fill="#1e3a8a" font-family="Arial,sans-serif" font-size="12" font-weight="bold" transform="rotate(-22 120 45)">${safeLabel}</text>` +
+          `<text x="115" y="105" fill="#1e3a8a" font-family="Arial,sans-serif" font-size="12" font-weight="bold" transform="rotate(-22 120 105)">${safeLabel}</text>` +
+          `<text x="-125" y="105" fill="#1e3a8a" font-family="Arial,sans-serif" font-size="12" font-weight="bold" transform="rotate(-22 0 105)">${safeLabel}</text>` +
+          `</svg>`;
         layer.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
       }
 
@@ -7543,30 +7575,60 @@ function goiGeminiChamAnh(imageBlobs) {
           showToast('Đã khôi phục cấu hình mặc định.', 'info');
         });
 
-        // === ANTI-CHEAT PROCTORING LISTENERS ===
+        // === ANTI-CHEAT PROCTORING & INSTANT BLACKOUT SHIELD LISTENERS ===
+        function activateBlackoutShield(reason) {
+          if (!examState.started || examState.submitted) return;
+          if (Date.now() < (examState.proctorExemptUntil || 0)) return;
+          const shield = document.getElementById('anti-screenshot-shield');
+          const msgEl = document.getElementById('anti-screenshot-reason');
+          if (msgEl && reason) {
+            msgEl.textContent = `Phát hiện: ${reason}. Nội dung đề thi đã tự động che đen để chống chụp màn hình và đã ghi nhận vào cột Giám sát gửi về giáo viên.`;
+          }
+          if (shield) {
+            shield.classList.remove('hidden');
+            lucide.createIcons();
+          }
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(''); } catch (err) {}
+        }
+
+        document.getElementById('dismiss-blackout-btn').addEventListener('click', () => {
+          document.getElementById('anti-screenshot-shield').classList.add('hidden');
+        });
         document.getElementById('close-proctor-warning-btn').addEventListener('click', () => {
           document.getElementById('proctor-warning-modal').classList.add('hidden');
         });
         document.addEventListener('visibilitychange', () => {
           if (document.hidden && examState.started && !examState.submitted) {
-            recordProctorViolation('Chuyển tab / thoát màn hình thi', true);
+            activateBlackoutShield('Chuyển tab / thoát màn hình thi');
+            recordProctorViolation('Chuyển tab / thoát màn hình thi', false);
           }
         });
         window.addEventListener('blur', () => {
           if (examState.started && !examState.submitted) {
-            recordProctorViolation('Rời cửa sổ thi / mở ứng dụng khác', true);
+            activateBlackoutShield('Rời cửa sổ thi / mở công cụ chụp màn hình');
+            recordProctorViolation('Rời cửa sổ thi / mở công cụ chụp màn hình', false);
           }
         });
         window.addEventListener('keyup', e => {
           if (examState.started && !examState.submitted && e.key === 'PrintScreen') {
-            recordProctorViolation('Nhấn phím chụp màn hình (PrintScreen)', true);
+            activateBlackoutShield('Nhấn phím chụp màn hình (PrintScreen)');
+            recordProctorViolation('Nhấn phím chụp màn hình (PrintScreen)', false);
           }
         });
         document.addEventListener('keydown', e => {
           if (!examState.started || examState.submitted) return;
-          const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
-          if ((e.ctrlKey || e.metaKey) && ['c', 'u', 'p'].includes(String(e.key).toLowerCase()) && !isInput) {
+          const key = String(e.key || '').toLowerCase();
+          // Chặn PrintScreen, Win+Shift+S (Snipping Tool), Cmd+Shift+3/4/5 (macOS screenshot)
+          if (key === 'printscreen' || ((e.metaKey || e.ctrlKey) && e.shiftKey && ['s', '3', '4', '5'].includes(key))) {
             e.preventDefault();
+            activateBlackoutShield('Tổ hợp phím chụp màn hình');
+            recordProctorViolation('Tổ hợp phím chụp màn hình', false);
+            return;
+          }
+          const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+          if ((e.ctrlKey || e.metaKey) && ['c', 'u', 'p'].includes(key) && !isInput) {
+            e.preventDefault();
+            if (key === 'p') activateBlackoutShield('Cố in hoặc lưu PDF đề thi');
             recordProctorViolation('Cố sao chép / in đề thi', false);
           }
         });
