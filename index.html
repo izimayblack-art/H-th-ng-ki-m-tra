@@ -605,6 +605,12 @@
           <button type="button" id="sync-now-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i> Đồng bộ ngay
           </button>
+          <button type="button" id="author-export-docx-btn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Xuất đề in giấy (.DOCX)
+          </button>
+          <button type="button" id="author-export-docx-key-btn" class="px-3 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="file-check" class="w-4 h-4"></i> Kèm đáp án (.DOCX)
+          </button>
           <button type="button" id="author-copy-paper-link-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition"><i data-lucide="camera" class="w-4 h-4"></i> Link nộp bài giấy</button>
           <button type="button" id="copy-sync-link-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
             <i data-lucide="link" class="w-4 h-4"></i> Sao chép Link đề cho HS
@@ -6780,6 +6786,22 @@ function goiGeminiChamAnh(imageBlobs) {
           });
         }
 
+        const authorExportDocxBtn = document.getElementById('author-export-docx-btn');
+        if (authorExportDocxBtn) {
+          authorExportDocxBtn.addEventListener('click', async () => {
+            const mediaCollector = [];
+            const xml = buildSingleCodeDocxXml('101', examBank, false, mediaCollector);
+            await downloadDocxFromBodyXml(xml, `De_In_Giay_Khoi_${activeGrade}.docx`, mediaCollector);
+          });
+        }
+        const authorExportDocxKeyBtn = document.getElementById('author-export-docx-key-btn');
+        if (authorExportDocxKeyBtn) {
+          authorExportDocxKeyBtn.addEventListener('click', async () => {
+            const mediaCollector = [];
+            const xml = buildSingleCodeDocxXml('101', examBank, true, mediaCollector);
+            await downloadDocxFromBodyXml(xml, `De_Va_Dap_An_Khoi_${activeGrade}.docx`, mediaCollector);
+          });
+        }
         const authorCopyPaperBtn = document.getElementById('author-copy-paper-link-btn');
         if (authorCopyPaperBtn) {
           authorCopyPaperBtn.addEventListener('click', () => {
