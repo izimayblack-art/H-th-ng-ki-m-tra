@@ -6125,11 +6125,11 @@ ${JSON.stringify(allRubric)}
       }
 
       async function runShuffleFromTab() {
+        const count = Math.min(24, Math.max(2, parseInt(document.getElementById('shuf-count').value, 10) || 4));
         const rawStartStr = (document.getElementById('shuf-start-code').value || '0101').trim().replace(/[^0-9]/g, '');
         const codePadLen = rawStartStr.length >= 4 ? 4 : (rawStartStr.length === 3 ? 3 : 4);
         const startCode = Math.min(9999 - count + 1, Math.max(1, parseInt(rawStartStr, 10) || 101));
         const fmtCode = (n) => String(n).padStart(codePadLen, '0');
-        const count = Math.min(24, Math.max(2, parseInt(document.getElementById('shuf-count').value, 10) || 4));
         const doP1 = document.getElementById('shuf-opt-p1').checked;
         const doP2 = document.getElementById('shuf-opt-p2').checked;
         const doP3 = document.getElementById('shuf-opt-p3').checked;
@@ -6536,7 +6536,7 @@ ${JSON.stringify(allRubric)}
         const codes = Object.keys(examVariants || {}).sort();
         if (typeof refreshOmrCodeSelect === 'function') refreshOmrCodeSelect(codes);
         const omrP2Sel = document.getElementById('omr-p2-mode');
-        if (omrP2Sel) omrP2Sel.value = (config.p2ScoringMode === 'per_item') ? 'per_item' : 'bgd';
+        if (omrP2Sel) omrP2Sel.value = (config.p2Mode === 'per_item') ? 'per_item' : 'bgd';
         const exportBar = document.getElementById('shuf-export-bar');
         const grid = document.getElementById('shuf-codes-grid');
         if (!grid) return;
@@ -6733,7 +6733,7 @@ ${JSON.stringify(allRubric)}
             if (stuBool === st.answer) hits++;
             else badItems.push(k);
           });
-          const activeP2Mode = (document.getElementById('omr-p2-mode')?.value || config.p2ScoringMode || 'bgd');
+          const activeP2Mode = (document.getElementById('omr-p2-mode')?.value || config.p2Mode || 'bgd');
           if (activeP2Mode === 'per_item') {
             p2Score += hits * 0.25;
           } else {
@@ -7052,7 +7052,7 @@ TUYỆT ĐỐI KHÔNG tự tính điểm. CHỈ trả về JSON đúng cấu tr�
 
       function buildClassOmrReportHtml() {
         const scoreCol = (document.getElementById('omr-score-col')?.value || config.scoreColumn || 'KTTX 1').trim();
-        const p2Mode = (document.getElementById('omr-p2-mode')?.value || config.p2ScoringMode || 'bgd');
+        const p2Mode = (document.getElementById('omr-p2-mode')?.value || config.p2Mode || 'bgd');
         const p2ModeLabel = p2Mode === 'per_item' ? 'Mỗi ý đúng 0,25đ (4 ý = 1,0đ)' : 'Thang Bộ GD (0,1 / 0,25 / 0,5 / 1,0)';
         const sorted = omrScannedRecords.slice().sort((a, b) => {
           const c = String(a.className || '').localeCompare(String(b.className || ''), 'vi');
@@ -8774,7 +8774,7 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
         });
         document.getElementById('omr-p2-mode')?.addEventListener('change', e => {
           const mode = e.target.value === 'per_item' ? 'per_item' : 'bgd';
-          saveConfig({ p2ScoringMode: mode });
+          saveConfig({ p2Mode: mode });
           if (omrScannedRecords.length > 0) {
             omrScannedRecords.forEach(r => { r.pushed = false; gradeOmrRecord(r); });
             renderOmrResultsTable();
