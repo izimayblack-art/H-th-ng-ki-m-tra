@@ -1040,6 +1040,14 @@
             </div>
           </div>
 
+          <!-- Loaded Exam Codes Status Bar -->
+          <div class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div id="omr-loaded-codes-status" class="font-semibold text-slate-700">Đang kiểm tra danh sách mã đề đã trộn...</div>
+            <button type="button" id="omr-reload-cloud-keys-btn" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold inline-flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tải mã đề từ Sheets (3 khối)
+            </button>
+          </div>
+
           <!-- Controls Row -->
           <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
@@ -1142,9 +1150,9 @@
                   <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[10px] tracking-wider">
                     <th class="py-2.5 px-2.5 font-bold">Ảnh</th>
                     <th class="py-2.5 px-2.5 font-bold min-w-[140px]">Họ và tên</th>
-                    <th class="py-2.5 px-2 font-bold w-[86px]">SBD</th>
-                    <th class="py-2.5 px-2 font-bold w-[82px]">Lớp</th>
-                    <th class="py-2.5 px-2 font-bold w-[92px]">Mã đề</th>
+                    <th class="py-2.5 px-2 font-bold min-w-[88px]">SBD</th>
+                    <th class="py-2.5 px-2 font-bold min-w-[82px]">Lớp</th>
+                    <th class="py-2.5 px-2 font-bold min-w-[106px]">Mã đề</th>
                     <th class="py-2.5 px-2 font-bold text-center">P.I</th>
                     <th class="py-2.5 px-2 font-bold text-center">P.II</th>
                     <th class="py-2.5 px-2 font-bold text-center">P.III</th>
@@ -6241,6 +6249,17 @@ ${JSON.stringify(allRubric)}
         }
 
         renderShuffleTab();
+        if (Array.isArray(omrScannedRecords) && omrScannedRecords.length > 0) {
+          omrScannedRecords.forEach(r => {
+            if (r.rawDetectedCode) {
+              const p = resolveOmrExamBank(r.rawDetectedCode);
+              if (p.exact && p.matchedCode) r.examCode = p.matchedCode;
+            }
+            r.pushed = false;
+            gradeOmrRecord(r);
+          });
+          renderOmrResultsTable();
+        }
         syncExamToStudents(true, true);
         const exportBar = document.getElementById('shuf-export-bar');
         if (exportBar) exportBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -6627,8 +6646,12 @@ ${JSON.stringify(allRubric)}
       function getAllAvailableOmrCodes() {
         const set = new Set();
         Object.keys(examVariants || {}).forEach(c => set.add(c));
-        const activePk = (paperKeysByGrade && paperKeysByGrade[activeGrade]) ? paperKeysByGrade[activeGrade] : null;
-        if (activePk) Object.keys(activePk).forEach(c => { if (c !== 'default') set.add(c); });
+        ['10', '11', '12'].forEach(g => {
+          const gVar = examVariantsByGrade && examVariantsByGrade[g];
+          if (gVar) Object.keys(gVar).forEach(c => set.add(c));
+          const gPk = paperKeysByGrade && paperKeysByGrade[g];
+          if (gPk) Object.keys(gPk).forEach(c => { if (c !== 'default') set.add(c); });
+        });
         return Array.from(set).sort();
       }
 
@@ -6645,6 +6668,14 @@ ${JSON.stringify(allRubric)}
         sel.innerHTML = opts;
         if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
         else sel.value = 'auto';
+        const stEl = document.getElementById('omr-loaded-codes-status');
+        if (stEl) {
+          if (codes.length > 0) {
+            stEl.innerHTML = `<span class="text-emerald-700">✓ Đã sẵn sàng đáp án <b>${codes.length} mã đề</b>: ${codes.map(c => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-mono text-[11px] mx-0.5">${escapeHtml(c)}</span>`).join('')}</span>`;
+          } else {
+            stEl.innerHTML = `<span class="text-amber-700">⚠ Chưa nạp mã đề trộn nào — bấm <b>Tải mã đề từ Sheets</b> hoặc bấm <b>Trộn đề ngay</b> (đúng Mã bắt đầu đã in).</span>`;
+          }
+        }
       }
 
       function openPrintableOfficialOmrSheet() {
@@ -8988,6 +9019,26 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
         document.getElementById('omr-export-csv-btn')?.addEventListener('click', exportOmrResultsCsv);
         document.getElementById('omr-save-drive-pdf-btn')?.addEventListener('click', saveClassOmrPdfToDrive);
         document.getElementById('omr-print-class-pdf-btn')?.addEventListener('click', printClassOmrPdfLocal);
+        document.getElementById('omr-reload-cloud-keys-btn')?.addEventListener('click', async () => {
+          const btn = document.getElementById('omr-reload-cloud-keys-btn');
+          if (btn) btn.disabled = true;
+          try {
+            await Promise.all(['10', '11', '12'].map(g => fetchGradeExamFromCloud(g, false)));
+            refreshOmrCodeSelect();
+            if (omrScannedRecords.length > 0) {
+              omrScannedRecords.forEach(r => {
+                const probe = resolveOmrExamBank(r.rawDetectedCode || r.examCode);
+                if (probe.exact && probe.matchedCode) r.examCode = probe.matchedCode;
+                gradeOmrRecord(r);
+              });
+              renderOmrResultsTable();
+            }
+            const loaded = getAllAvailableOmrCodes();
+            showToast(loaded.length ? `Đã nạp ${loaded.length} mã đề từ Sheets: ${loaded.join(', ')}` : 'Trên Sheets chưa có mã đề trộn nào. Thầy bấm "Trộn đề ngay" với đúng Mã bắt đầu đã in nhé!', loaded.length ? 'success' : 'info');
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
         document.getElementById('omr-copy-drive-link-btn')?.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(lastOmrDriveShareUrl || OMR_DRIVE_FOLDER_URL);
