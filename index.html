@@ -909,6 +909,10 @@
               <label for="shuf-header-exam" class="block text-xs font-semibold text-slate-700 mb-1">Tên kỳ kiểm tra trên file Word</label>
               <input type="text" id="shuf-header-exam" value="ĐỀ KIỂM TRA MÔN VẬT LÝ" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
+            <div>
+              <label for="shuf-set-name" class="block text-xs font-semibold text-indigo-800 mb-1">Tên bộ đề / Lớp áp dụng (lưu vào Kho chấm phiếu)</label>
+              <input type="text" id="shuf-set-name" placeholder="VD: 12A6 - KTTX 1 (để phân biệt 12A6, 12A7...)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 text-xs sm:text-sm font-semibold text-indigo-950 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
           </div>
 
           <div class="md:col-span-4 space-y-3">
@@ -1040,12 +1044,30 @@
             </div>
           </div>
 
-          <!-- Loaded Exam Codes Status Bar -->
-          <div class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div id="omr-loaded-codes-status" class="font-semibold text-slate-700">Đang kiểm tra danh sách mã đề đã trộn...</div>
-            <button type="button" id="omr-reload-cloud-keys-btn" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold inline-flex items-center gap-1.5 transition shrink-0">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tải mã đề từ Sheets (3 khối)
-            </button>
+          <!-- Exam Set Picker (Kho Bộ Đề Theo Lớp) + Loaded Codes Status Bar -->
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="omr-exam-set-select" class="text-xs font-extrabold text-indigo-900 uppercase tracking-wide flex items-center gap-1.5">
+                <i data-lucide="folder-check" class="w-4 h-4 text-indigo-600"></i> Chọn Bộ đề / Lớp đang chấm
+              </label>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="omr-save-current-set-btn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-bold transition" title="Lưu bộ mã đề hiện tại thành 1 bộ riêng trong Kho">
+                  + Lưu bộ hiện tại
+                </button>
+                <button type="button" id="omr-delete-set-btn" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold transition" title="Xóa bộ đề đang chọn khỏi Kho">
+                  Xóa bộ này
+                </button>
+              </div>
+            </div>
+            <select id="omr-exam-set-select" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="all">Tự tìm trong tất cả mã đề đang có (mặc định)</option>
+            </select>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+              <div id="omr-loaded-codes-status" class="font-semibold text-slate-700">Đang kiểm tra danh sách mã đề đã trộn...</div>
+              <button type="button" id="omr-reload-cloud-keys-btn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold inline-flex items-center gap-1.5 transition shrink-0">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tải kho đề từ Sheets (3 khối)
+              </button>
+            </div>
           </div>
 
           <!-- Controls Row -->
@@ -1094,6 +1116,48 @@
                   <input type="file" id="omr-gallery-input" accept="image/*" multiple class="hidden" />
                 </label>
                 <input type="file" id="omr-row-p4-input" accept="image/*" multiple class="hidden" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Cloud Drive Auto-Grading Panel (AI chấm ảnh trong Drive & gửi file điểm về Email) -->
+          <div id="omr-drive-auto-card" class="p-4 rounded-2xl bg-sky-50/75 border border-sky-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="folder-sync" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs sm:text-sm font-extrabold text-sky-950">Chấm tự động ảnh có sẵn trong Google Drive &amp; Gửi bảng điểm qua Mail</h4>
+                  <p class="text-[11px] text-sky-800">Thầy chỉ cần chép ảnh bài làm cả lớp vào 1 thư mục Drive, chọn đúng <b>Bộ đề / Lớp</b> ở trên rồi bấm chấm — máy chủ Google tự chạy ngầm và gửi file <b>PDF + Excel (CSV)</b> về email (không cần giữ sáng màn hình điện thoại).</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-6">
+                <label for="omr-drive-folder-input" class="block text-[11px] font-bold text-sky-900 uppercase tracking-wide mb-1">Link hoặc ID thư mục Google Drive chứa ảnh bài làm</label>
+                <input type="text" id="omr-drive-folder-input" placeholder="Dán link thư mục Drive: https://drive.google.com/drive/folders/..." class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none" />
+              </div>
+              <div class="md:col-span-4">
+                <label for="omr-report-email-input" class="block text-[11px] font-bold text-sky-900 uppercase tracking-wide mb-1">Email nhận file bảng điểm (PDF + CSV)</label>
+                <input type="email" id="omr-report-email-input" value="ndduy.agu@gmail.com" placeholder="ndduy.agu@gmail.com" class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none" />
+              </div>
+              <div class="md:col-span-2 flex items-center">
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-sky-950 cursor-pointer py-2">
+                  <input type="checkbox" id="omr-drive-push-sheet" checked class="w-4 h-4 accent-sky-600 rounded" />
+                  <span>Ghi vào Sheets lớp</span>
+                </label>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div id="omr-drive-job-status" class="text-xs font-semibold text-sky-900">Sẵn sàng — chọn đúng Bộ đề ở trên và dán link thư mục Drive.</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="omr-check-drive-status-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i> Xem tiến độ
+                </button>
+                <button type="button" id="omr-grade-drive-btn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> AI chấm thư mục Drive &amp; Gửi mail
+                </button>
               </div>
             </div>
           </div>
@@ -1227,9 +1291,14 @@
                 <input type="email" id="cfg-teacher-email" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
               </div>
               <div>
-                <label for="cfg-gemini-key" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key (Tùy chọn — Chấm ảnh AI thật trực tiếp)</label>
-                <input type="password" id="cfg-gemini-key" placeholder="Nhập Gemini API Key (để trống nếu dùng chế độ mô phỏng)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
-                <p class="text-[11px] text-slate-500 mt-1">Khi nhập key hợp lệ, ứng dụng sẽ gửi ảnh bài làm trực tiếp tới Gemini Vision để chấm theo biểu điểm Phần IV.</p>
+                <label for="cfg-gemini-key" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key chính (Chấm phiếu OMR &amp; Tự luận AI)</label>
+                <input type="password" id="cfg-gemini-key" placeholder="Nhập Gemini API Key chính (AIza...)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                <p class="text-[11px] text-slate-500 mt-1">Khóa chính dùng ưu tiên khi quét phiếu TLTN 2025 và chấm bài tự luận.</p>
+              </div>
+              <div>
+                <label for="cfg-gemini-backup-keys" class="block text-xs font-semibold text-indigo-800 mb-1">Gemini API Key dự phòng (mỗi dòng 1 khóa — tự xoay vòng khi gặp lỗi 429)</label>
+                <textarea id="cfg-gemini-backup-keys" rows="3" placeholder="Dán thêm 1, 2 hoặc nhiều API Key dự phòng (mỗi dòng 1 khóa)&#10;VD:&#10;AIzaSy... (Key dự phòng 1)&#10;AIzaSy... (Key dự phòng 2)" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/30 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                <p id="cfg-gemini-pool-status" class="text-[11px] text-indigo-700 font-medium mt-1">Khi khóa chính chạm giới hạn HTTP 429, hệ thống tự động đổi sang khóa dự phòng để chấm tiếp không bị ngắt.</p>
               </div>
               <div>
                 <label for="cfg-apps-script-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Google Apps Script Web App (Đồng bộ đề &amp; Ghi Sheets)</label>
@@ -1559,6 +1628,7 @@
         teacherEmail: 'izimayblack@gmail.com',
         subjectTag: '[TU-LUAN]',
         geminiApiKey: '',
+        geminiBackupKeys: '',
         appsScriptUrl: 'https://script.google.com/macros/s/AKfycby0Wj1P_SAQ5SvgTe_NI1lC92v9Tleixt-UpeiAui_b-mB6HsTTZazK49dEdiiu__o/exec',
         autoSync: true,
         teacherPinHash: ''
@@ -2033,6 +2103,81 @@
           return (parsed && typeof parsed === 'object') ? parsed : {};
         } catch (e) { return {}; }
       })();
+      let omrExamSets = (() => {
+        try {
+          const raw = localStorage.getItem('exam4p_omr_sets_v1');
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) { return []; }
+      })();
+      let activeOmrSetId = (() => {
+        try { return localStorage.getItem('exam4p_active_omr_set_v1') || 'all'; } catch (e) { return 'all'; }
+      })();
+
+      function saveOmrExamSetsLocal() {
+        try {
+          // Keep at most 24 most recent sets globally
+          if (omrExamSets.length > 24) omrExamSets = omrExamSets.slice(0, 24);
+          localStorage.setItem('exam4p_omr_sets_v1', JSON.stringify(omrExamSets));
+          localStorage.setItem('exam4p_active_omr_set_v1', activeOmrSetId || 'all');
+        } catch (e) {}
+      }
+
+      function getOmrSetsForGrade(g) {
+        const gStr = String(g);
+        return (omrExamSets || []).filter(s => String(s.grade) === gStr).slice(0, 10);
+      }
+
+      function upsertOmrExamSet({ name, grade, paperKeys, scoring }) {
+        const gStr = String(grade || activeGrade);
+        const cleanName = String(name || '').trim();
+        const codes = Object.keys(paperKeys || {}).filter(k => k !== 'default').sort();
+        if (!codes.length) return null;
+        const finalName = cleanName || `Khối ${gStr} · ${config.examTitle || 'Bộ đề'} (${codes[0]}–${codes[codes.length - 1]})`;
+        const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const existingIdx = omrExamSets.findIndex(s => String(s.grade) === gStr && norm(s.name) === norm(finalName));
+        const entry = {
+          id: existingIdx >= 0 ? omrExamSets[existingIdx].id : ('set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          name: finalName,
+          grade: gStr,
+          codes,
+          paperKeys,
+          scoring: scoring || {
+            p1PointExpr: config.p1PointExpr || String(config.p1PointPerQ || 0.25),
+            p1PointPerQ: config.p1PointPerQ || 0.25,
+            p2Mode: config.p2Mode || 'bgd',
+            p2MaxPointPerQ: config.p2MaxPointPerQ || 1.0,
+            p3PointPerQ: config.p3PointPerQ || 0.25,
+            p4PointPerQ: config.p4PointPerQ || 1.0,
+            scoreColumn: config.scoreColumn || 'KTTX 1'
+          },
+          updatedAt: new Date().toISOString()
+        };
+        if (existingIdx >= 0) omrExamSets.splice(existingIdx, 1);
+        omrExamSets.unshift(entry);
+        activeOmrSetId = entry.id;
+        saveOmrExamSetsLocal();
+        return entry;
+      }
+
+      function mergeCloudOmrSets(cloudSets, gKey) {
+        if (!Array.isArray(cloudSets) || !cloudSets.length) return;
+        const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        cloudSets.forEach(cs => {
+          if (!cs || !cs.paperKeys) return;
+          const gStr = String(cs.grade || gKey || activeGrade);
+          const idx = omrExamSets.findIndex(s => s.id === cs.id || (String(s.grade) === gStr && norm(s.name) === norm(cs.name)));
+          if (idx >= 0) {
+            const localTs = Date.parse(omrExamSets[idx].updatedAt || 0) || 0;
+            const cloudTs = Date.parse(cs.updatedAt || 0) || 0;
+            if (cloudTs >= localTs) omrExamSets[idx] = { ...cs, grade: gStr };
+          } else {
+            omrExamSets.push({ ...cs, grade: gStr });
+          }
+        });
+        omrExamSets.sort((a, b) => (Date.parse(b.updatedAt || 0) || 0) - (Date.parse(a.updatedAt || 0) || 0));
+        saveOmrExamSetsLocal();
+      }
       let examVariantsByGrade = loadExamVariantsByGrade(); // { '10': {...}, '11': {...}, '12': {...} }
       let examVariants = examVariantsByGrade[activeGrade] || {};
 
@@ -2390,6 +2535,7 @@
                   part4: (examBank.part4 || []).map(q => ({ ...q, images: undefined }))
                 },
                 paperKeys: buildCompactPaperKeys(),
+                omrExamSets: getOmrSetsForGrade(activeGrade),
                 updatedAt: new Date().toISOString()
               })
             });
@@ -2512,6 +2658,9 @@
               if (data.paperKeys && Object.keys(data.paperKeys).length > 0) {
                 paperKeysByGrade[gKey] = data.paperKeys;
                 try { localStorage.setItem('exam4p_paperkeys_v1', JSON.stringify(paperKeysByGrade)); } catch (e) {}
+              }
+              if (Array.isArray(data.omrExamSets) && data.omrExamSets.length > 0) {
+                mergeCloudOmrSets(data.omrExamSets, gKey);
               }
               if (data.examVariants && Object.keys(data.examVariants).length > 0) {
                 examVariantsByGrade[gKey] = data.examVariants;
@@ -4032,17 +4181,36 @@ ${JSON.stringify(examBank)}`;
         }
       }
 
-      async function callGeminiJson(parts) {
-        const key = (config.geminiApiKey || '').trim();
-        if (key.length <= 10) return { ok: false, error: 'Chưa nhập Gemini API Key' };
+      let activeGeminiKeyIdx = 0;
 
-        const tryModel = async (model) => {
+      function getGeminiKeyPool() {
+        const rawList = [
+          (config.geminiApiKey || '').trim(),
+          ...String(config.geminiBackupKeys || '').split(/[\n,;]+/).map(s => s.trim())
+        ];
+        const seen = new Set();
+        const pool = [];
+        for (const k of rawList) {
+          if (k.length > 10 && !seen.has(k)) {
+            seen.add(k);
+            pool.push(k);
+          }
+        }
+        return pool;
+      }
+
+      async function callGeminiJson(parts) {
+        const keyPool = getGeminiKeyPool();
+        if (keyPool.length === 0) return { ok: false, error: 'Chưa nhập Gemini API Key' };
+        if (activeGeminiKeyIdx >= keyPool.length) activeGeminiKeyIdx = 0;
+
+        const tryModelWithKey = async (model, apiKey) => {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
           const res = await fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'x-goog-api-key': key
+              'x-goog-api-key': apiKey
             },
             body: JSON.stringify({
               contents: [{ parts }],
@@ -4070,35 +4238,70 @@ ${JSON.stringify(examBank)}`;
           return { ok: false, status: res.status, error: `HTTP ${res.status}${detail ? ': ' + detail.slice(0, 90) : ''}` };
         };
 
-        const initialModels = cachedWorkingGeminiModel
-          ? [cachedWorkingGeminiModel]
-          : ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+        const runOnePoolPass = async () => {
+          let lastErr = 'Không kết nối được';
+          let sawQuota429 = false;
+          for (let offset = 0; offset < keyPool.length; offset++) {
+            const kIdx = (activeGeminiKeyIdx + offset) % keyPool.length;
+            const curKey = keyPool[kIdx];
+            const baseModels = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.0-flash'];
+            const initialModels = cachedWorkingGeminiModel
+              ? [cachedWorkingGeminiModel, ...baseModels.filter(m => m !== cachedWorkingGeminiModel)]
+              : baseModels;
 
-        let lastErr = 'Không kết nối được';
-        for (const model of initialModels) {
-          try {
-            const r = await tryModel(model);
-            if (r.ok) return r;
-            lastErr = r.error;
-            if (r.status === 401 || r.status === 403) return { ok: false, error: lastErr };
-          } catch (e) {
-            lastErr = e.message || 'Lỗi mạng';
-          }
-        }
+            let keyBadAuth = false;
+            for (const model of initialModels) {
+              try {
+                const r = await tryModelWithKey(model, curKey);
+                if (r.ok) {
+                  if (kIdx !== activeGeminiKeyIdx) {
+                    activeGeminiKeyIdx = kIdx;
+                    showToast(`Đã tự động chuyển sang Gemini API Key #${kIdx + 1} để chấm tiếp!`, 'info');
+                  }
+                  return { ok: true, res: r };
+                }
+                lastErr = r.error;
+                if (r.status === 429) { sawQuota429 = true; continue; }
+                if (r.status === 401 || r.status === 403) { keyBadAuth = true; break; }
+              } catch (e) {
+                lastErr = e.message || 'Lỗi mạng';
+              }
+            }
 
-        // Nếu danh sách mặc định đều trả về 404/lỗi -> Tự động tra cứu model đang hoạt động cho API key này!
-        const liveModels = await discoverLiveGeminiModels(key);
-        for (const model of liveModels) {
-          if (initialModels.includes(model)) continue;
-          try {
-            const r = await tryModel(model);
-            if (r.ok) return r;
-            lastErr = r.error;
-          } catch (e) {
-            lastErr = e.message || 'Lỗi mạng';
+            if (!keyBadAuth && !sawQuota429) {
+              const liveModels = await discoverLiveGeminiModels(curKey);
+              for (const model of liveModels) {
+                if (initialModels.includes(model)) continue;
+                try {
+                  const r = await tryModelWithKey(model, curKey);
+                  if (r.ok) {
+                    if (kIdx !== activeGeminiKeyIdx) activeGeminiKeyIdx = kIdx;
+                    return { ok: true, res: r };
+                  }
+                  lastErr = r.error;
+                  if (r.status === 429) sawQuota429 = true;
+                } catch (e) {
+                  lastErr = e.message || 'Lỗi mạng';
+                }
+              }
+            }
           }
+          return { ok: false, error: lastErr, sawQuota429 };
+        };
+
+        const firstPass = await runOnePoolPass();
+        if (firstPass.ok) return firstPass.res;
+
+        // Nếu tất cả các khóa đều vừa chạm giới hạn RPM (429), tự chờ 18 giây rồi thử lại 1 lần
+        if (firstPass.sawQuota429) {
+          const progTxt = document.getElementById('omr-scan-progress-text');
+          if (progTxt) progTxt.textContent = 'Chạm giới hạn tốc độ 429 — tự chờ 18 giây rồi chấm tiếp...';
+          await new Promise(r => setTimeout(r, 18000));
+          const retryPass = await runOnePoolPass();
+          if (retryPass.ok) return retryPass.res;
+          return { ok: false, error: retryPass.error };
         }
-        return { ok: false, error: lastErr };
+        return { ok: false, error: firstPass.error };
       }
 
       // Smart AI Parser & Auto-Solver: Tự hiểu số câu từng phần & tự động giải ra đáp án + biểu điểm
@@ -6234,6 +6437,13 @@ ${JSON.stringify(allRubric)}
           renderStep(2, 92, 'Đang kiểm tra khớp bảng đáp án & đồng bộ hệ thống...');
           examVariants = shuffled;
           saveExamVariants();
+          const setNameInput = (document.getElementById('shuf-set-name')?.value || '').trim();
+          const defaultSetName = `Khối ${activeGrade} · ${(document.getElementById('shuf-header-exam')?.value || config.examTitle || 'Đề kiểm tra').trim()} (${startCodeLabel}–${endCode})`;
+          upsertOmrExamSet({
+            name: setNameInput || defaultSetName,
+            grade: activeGrade,
+            paperKeys: buildCompactPaperKeys()
+          });
           saveConfig({ examCodeCount: count });
           await waitMs(320);
 
@@ -6643,9 +6853,21 @@ ${JSON.stringify(allRubric)}
         return { part1: p1, part2: p2, part3: p3, part4: fb.part4 || [] };
       }
 
+      function getActiveOmrSet() {
+        if (!activeOmrSetId || activeOmrSetId === 'all') return null;
+        return (omrExamSets || []).find(s => s.id === activeOmrSetId) || null;
+      }
+
       function getAllAvailableOmrCodes() {
+        const activeSet = getActiveOmrSet();
+        if (activeSet && activeSet.paperKeys) {
+          return Object.keys(activeSet.paperKeys).filter(c => c !== 'default').sort();
+        }
         const set = new Set();
         Object.keys(examVariants || {}).forEach(c => set.add(c));
+        (omrExamSets || []).forEach(s => {
+          if (s && s.paperKeys) Object.keys(s.paperKeys).forEach(c => { if (c !== 'default') set.add(c); });
+        });
         ['10', '11', '12'].forEach(g => {
           const gVar = examVariantsByGrade && examVariantsByGrade[g];
           if (gVar) Object.keys(gVar).forEach(c => set.add(c));
@@ -6655,7 +6877,29 @@ ${JSON.stringify(allRubric)}
         return Array.from(set).sort();
       }
 
+      function refreshOmrSetSelect() {
+        const setSel = document.getElementById('omr-exam-set-select');
+        const delBtn = document.getElementById('omr-delete-set-btn');
+        if (!setSel) return;
+        let opts = '<option value="all">Tự tìm trong tất cả mã đề đang có (khi các lớp dùng mã đề khác nhau)</option>';
+        (omrExamSets || []).forEach(s => {
+          const cList = (s.codes && s.codes.length) ? s.codes : Object.keys(s.paperKeys || {}).filter(k => k !== 'default').sort();
+          const rangeStr = cList.length > 1 ? `${cList[0]}–${cList[cList.length - 1]}` : (cList[0] || '');
+          const dStr = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : '';
+          opts += `<option value="${escapeHtml(s.id)}">[Khối ${escapeHtml(s.grade)}] ${escapeHtml(s.name)} (${cList.length} mã: ${escapeHtml(rangeStr)}${dStr ? ' · ' + dStr : ''})</option>`;
+        });
+        setSel.innerHTML = opts;
+        if (activeOmrSetId && Array.from(setSel.options).some(o => o.value === activeOmrSetId)) {
+          setSel.value = activeOmrSetId;
+        } else {
+          activeOmrSetId = 'all';
+          setSel.value = 'all';
+        }
+        if (delBtn) delBtn.classList.toggle('hidden', activeOmrSetId === 'all');
+      }
+
       function refreshOmrCodeSelect(codesArg) {
+        refreshOmrSetSelect();
         const sel = document.getElementById('omr-code-select');
         if (!sel) return;
         const prev = sel.value || 'auto';
@@ -6670,10 +6914,13 @@ ${JSON.stringify(allRubric)}
         else sel.value = 'auto';
         const stEl = document.getElementById('omr-loaded-codes-status');
         if (stEl) {
-          if (codes.length > 0) {
-            stEl.innerHTML = `<span class="text-emerald-700">✓ Đã sẵn sàng đáp án <b>${codes.length} mã đề</b>: ${codes.map(c => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-mono text-[11px] mx-0.5">${escapeHtml(c)}</span>`).join('')}</span>`;
+          const activeSet = getActiveOmrSet();
+          if (activeSet && codes.length > 0) {
+            stEl.innerHTML = `<span class="text-emerald-800">✓ Đang khóa đúng bộ <b>${escapeHtml(activeSet.name)}</b> (${codes.length} mã): ${codes.map(c => `<span class="px-1.5 py-0.5 rounded bg-white border border-emerald-300 font-mono text-[11px] mx-0.5">${escapeHtml(c)}</span>`).join('')}</span>`;
+          } else if (codes.length > 0) {
+            stEl.innerHTML = `<span class="text-emerald-700">✓ Đã sẵn sàng đáp án <b>${codes.length} mã đề</b>: ${codes.map(c => `<span class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 font-mono text-[11px] mx-0.5">${escapeHtml(c)}</span>`).join('')}</span>`;
           } else {
-            stEl.innerHTML = `<span class="text-amber-700">⚠ Chưa nạp mã đề trộn nào — bấm <b>Tải mã đề từ Sheets</b> hoặc bấm <b>Trộn đề ngay</b> (đúng Mã bắt đầu đã in).</span>`;
+            stEl.innerHTML = `<span class="text-amber-700">⚠ Chưa nạp mã đề trộn nào — bấm <b>Tải kho đề từ Sheets</b> hoặc bấm <b>Trộn đề ngay</b> (đúng Mã bắt đầu đã in).</span>`;
           }
         }
       }
@@ -6803,6 +7050,19 @@ ${JSON.stringify(allRubric)}
         };
         const targetNum = numNorm(clean);
 
+        // 0. If teacher selected a specific Exam Set (e.g. 12A6 vs 12A7), lock STRICTLY to that set!
+        const activeSet = getActiveOmrSet();
+        if (activeSet && activeSet.paperKeys) {
+          const pk = activeSet.paperKeys;
+          const fb = examBanks[activeSet.grade] || examBank;
+          if (pk[clean]) return { bank: unpackPaperKeyToBank(pk[clean], fb), matchedCode: clean, exact: true, scoring: activeSet.scoring, setName: activeSet.name };
+          if (targetNum) {
+            const hit = Object.keys(pk).find(k => k !== 'default' && numNorm(k) === targetNum);
+            if (hit) return { bank: unpackPaperKeyToBank(pk[hit], fb), matchedCode: hit, exact: true, scoring: activeSet.scoring, setName: activeSet.name };
+          }
+          return { bank: fb, matchedCode: clean, exact: false, scoring: activeSet.scoring, setName: activeSet.name };
+        }
+
         // 1. Exact key match in current variants
         if (examVariants && examVariants[clean]) return { bank: examVariants[clean], matchedCode: clean, exact: true };
         // 2. Numeric-equivalent match in current variants (e.g. "0101" <-> "101")
@@ -6819,6 +7079,19 @@ ${JSON.stringify(allRubric)}
             if (targetNum) {
               const hit = Object.keys(gMap).find(k => numNorm(k) === targetNum);
               if (hit) return { bank: gMap[hit], matchedCode: hit, exact: true };
+            }
+          }
+        }
+        // 3b. Search saved omrExamSets (newest first) when in "all" mode
+        if (Array.isArray(omrExamSets) && omrExamSets.length) {
+          for (const s of omrExamSets) {
+            const pk = s && s.paperKeys;
+            if (!pk) continue;
+            const fb = examBanks[s.grade] || examBank;
+            if (pk[clean]) return { bank: unpackPaperKeyToBank(pk[clean], fb), matchedCode: clean, exact: true, scoring: s.scoring, setName: s.name };
+            if (targetNum) {
+              const hit = Object.keys(pk).find(k => k !== 'default' && numNorm(k) === targetNum);
+              if (hit) return { bank: unpackPaperKeyToBank(pk[hit], fb), matchedCode: hit, exact: true, scoring: s.scoring, setName: s.name };
             }
           }
         }
@@ -6845,9 +7118,10 @@ ${JSON.stringify(allRubric)}
         rec.codeMatched = resolved.exact;
         if (resolved.exact && resolved.matchedCode) rec.matchedVariantKey = resolved.matchedCode;
 
-        const p1Pt = parsePointValue(config.p1PointExpr || config.p1PointPerQ, 0.25);
-        const p2MaxPerQ = parsePointValue(config.p2MaxPointPerQ, 1.0);
-        const p3Pt = parsePointValue(config.p3PointPerQ, 0.25);
+        const sc = resolved.scoring || config;
+        const p1Pt = parsePointValue(sc.p1PointExpr || sc.p1PointPerQ, 0.25);
+        const p2MaxPerQ = parsePointValue(sc.p2MaxPointPerQ, 1.0);
+        const p3Pt = parsePointValue(sc.p3PointPerQ, 0.25);
         const bgdScale = [0, 0.1, 0.25, 0.5, 1.0];
 
         let p1Score = 0, p1Correct = 0;
@@ -7746,7 +8020,16 @@ function goiGeminiChamAnh(imageBlobs) {
         document.getElementById('cfg-code-count').value = config.examCodeCount || 8;
         document.getElementById('cfg-subject-tag').value = config.subjectTag;
         document.getElementById('cfg-teacher-email').value = config.teacherEmail;
-        document.getElementById('cfg-gemini-key').value = config.geminiApiKey;
+        document.getElementById('cfg-gemini-key').value = config.geminiApiKey || '';
+        const bkEl = document.getElementById('cfg-gemini-backup-keys');
+        if (bkEl) bkEl.value = config.geminiBackupKeys || '';
+        const poolEl = document.getElementById('cfg-gemini-pool-status');
+        if (poolEl && typeof getGeminiKeyPool === 'function') {
+          const cnt = getGeminiKeyPool().length;
+          poolEl.textContent = cnt > 1
+            ? `✓ Đang có ${cnt} Gemini API Key sẵn sàng tự động xoay vòng khi gặp lỗi 429.`
+            : 'Khi khóa chính chạm giới hạn HTTP 429, hệ thống tự động đổi sang khóa dự phòng để chấm tiếp không bị ngắt.';
+        }
         document.getElementById('cfg-apps-script-url').value = config.appsScriptUrl;
         document.getElementById('apps-script-code').textContent = generateAppsScriptCode();
       }
@@ -9019,6 +9302,230 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
         document.getElementById('omr-export-csv-btn')?.addEventListener('click', exportOmrResultsCsv);
         document.getElementById('omr-save-drive-pdf-btn')?.addEventListener('click', saveClassOmrPdfToDrive);
         document.getElementById('omr-print-class-pdf-btn')?.addEventListener('click', printClassOmrPdfLocal);
+        document.getElementById('omr-exam-set-select')?.addEventListener('change', e => {
+          activeOmrSetId = e.target.value || 'all';
+          saveOmrExamSetsLocal();
+          const activeSet = getActiveOmrSet();
+          if (activeSet) {
+            const clsMatch = String(activeSet.name || '').match(/\b(10|11|12)[A-Za-z]\d{1,2}\b/i);
+            const defClsEl = document.getElementById('omr-default-class');
+            if (clsMatch && defClsEl) defClsEl.value = clsMatch[0].toUpperCase();
+            if (activeSet.scoring && activeSet.scoring.p2Mode) {
+              const p2Sel = document.getElementById('omr-p2-mode');
+              if (p2Sel) p2Sel.value = activeSet.scoring.p2Mode;
+            }
+            if (activeSet.scoring && activeSet.scoring.scoreColumn) {
+              const scSel = document.getElementById('omr-score-col');
+              if (scSel && Array.from(scSel.options).some(o => o.value === activeSet.scoring.scoreColumn)) {
+                scSel.value = activeSet.scoring.scoreColumn;
+              }
+            }
+          }
+          refreshOmrCodeSelect();
+          if (omrScannedRecords.length > 0) {
+            omrScannedRecords.forEach(r => {
+              const probe = resolveOmrExamBank(r.rawDetectedCode || r.examCode);
+              if (probe.exact && probe.matchedCode) r.examCode = probe.matchedCode;
+              r.pushed = false;
+              gradeOmrRecord(r);
+            });
+            renderOmrResultsTable();
+            showToast(activeSet ? `Đã chuyển sang bộ đề "${activeSet.name}" và tự chấm lại ${omrScannedRecords.length} phiếu!` : `Đã chuyển sang chế độ tự tìm tất cả mã đề và chấm lại ${omrScannedRecords.length} phiếu!`, 'success');
+          } else if (activeSet) {
+            showToast(`Đã khóa đáp án theo bộ đề: ${activeSet.name}`, 'success');
+          }
+        });
+        document.getElementById('omr-save-current-set-btn')?.addEventListener('click', () => {
+          const compact = buildCompactPaperKeys();
+          const codes = Object.keys(compact || {}).filter(k => k !== 'default');
+          if (!codes.length) {
+            showToast('Hiện chưa có mã đề trộn nào để lưu. Thầy hãy bấm "Trộn đề ngay" trước nhé!', 'error');
+            return;
+          }
+          const suggested = (document.getElementById('shuf-set-name')?.value || '').trim() || `Khối ${activeGrade} - ${document.getElementById('omr-default-class')?.value || 'Lớp'} (${codes[0]}–${codes[codes.length - 1]})`;
+          const chosen = prompt('Đặt tên cho bộ đề này (VD: 12A6 - KTTX 1):', suggested);
+          if (chosen === null) return;
+          const saved = upsertOmrExamSet({ name: chosen.trim() || suggested, grade: activeGrade, paperKeys: compact });
+          if (saved) {
+            refreshOmrCodeSelect();
+            syncExamToStudents(true, true);
+            showToast(`Đã lưu bộ đề "${saved.name}" vào Kho và đồng bộ lên Sheets!`, 'success');
+          }
+        });
+        document.getElementById('omr-delete-set-btn')?.addEventListener('click', () => {
+          const activeSet = getActiveOmrSet();
+          if (!activeSet) return;
+          if (!confirm(`Xóa bộ đề "${activeSet.name}" khỏi Kho chấm phiếu?`)) return;
+          omrExamSets = omrExamSets.filter(s => s.id !== activeSet.id);
+          activeOmrSetId = 'all';
+          saveOmrExamSetsLocal();
+          refreshOmrCodeSelect();
+          if (String(activeSet.grade) === String(activeGrade)) syncExamToStudents(true, true);
+          showToast(`Đã xóa bộ đề "${activeSet.name}" khỏi Kho.`, 'info');
+        });
+        // Restore saved Drive folder & report email
+        (() => {
+          try {
+            const savedFolder = localStorage.getItem('exam4p_omr_drive_folder_v1');
+            const savedEmail = localStorage.getItem('exam4p_omr_report_email_v1');
+            const fEl = document.getElementById('omr-drive-folder-input');
+            const eEl = document.getElementById('omr-report-email-input');
+            if (fEl && savedFolder) fEl.value = savedFolder;
+            if (eEl && savedEmail) eEl.value = savedEmail;
+          } catch (e) {}
+        })();
+
+        let omrDrivePollTimer = null;
+        async function fetchDriveGradingStatus(showToastMsg = false) {
+          const stEl = document.getElementById('omr-drive-job-status');
+          if (!config.appsScriptUrl || !config.appsScriptUrl.startsWith('https://')) {
+            if (showToastMsg) showToast('Chưa cấu hình URL Google Apps Script trong tab Cấu hình.', 'error');
+            return;
+          }
+          try {
+            const sep = config.appsScriptUrl.includes('?') ? '&' : '?';
+            const resp = await fetch(`${config.appsScriptUrl}${sep}action=drive_grade_status&_t=${Date.now()}`);
+            const data = resp.ok ? await resp.json() : null;
+            if (!data || !data.state) {
+              if (stEl) stEl.textContent = 'Chưa có đợt chấm Drive nào đang chạy.';
+              if (showToastMsg) showToast('Chưa có đợt chấm Drive nào đang chạy.', 'info');
+              return;
+            }
+            if (stEl) {
+              const linkHtml = data.pdfUrl ? ` · <a href="${escapeHtml(data.pdfUrl)}" target="_blank" class="underline text-sky-700 font-bold">Mở file PDF trên Drive</a>` : '';
+              const colorCls = data.state === 'DONE' ? 'text-emerald-800' : (data.state === 'ERROR' ? 'text-rose-700' : 'text-sky-900');
+              stEl.innerHTML = `<span class="${colorCls}">${escapeHtml(data.message || `${data.state}: ${data.done || 0}/${data.total || 0}`)}${linkHtml}</span>`;
+            }
+            if (data.state === 'DONE' || data.state === 'ERROR') {
+              if (omrDrivePollTimer) { clearInterval(omrDrivePollTimer); omrDrivePollTimer = null; }
+              if (showToastMsg || data.state === 'DONE') showToast(data.message || 'Đã hoàn tất chấm Drive!', data.state === 'DONE' ? 'success' : 'error');
+            } else if (showToastMsg) {
+              showToast(data.message || `Đang chấm ${data.done || 0}/${data.total || 0} ảnh...`, 'info');
+            }
+          } catch (e) {
+            if (showToastMsg) showToast('Không kiểm tra được tiến độ lúc này (hệ thống Google vẫn đang chạy ngầm).', 'info');
+          }
+        }
+
+        document.getElementById('omr-check-drive-status-btn')?.addEventListener('click', () => fetchDriveGradingStatus(true));
+
+        document.getElementById('omr-grade-drive-btn')?.addEventListener('click', async () => {
+          const btn = document.getElementById('omr-grade-drive-btn');
+          const stEl = document.getElementById('omr-drive-job-status');
+          const folderRaw = (document.getElementById('omr-drive-folder-input')?.value || '').trim();
+          const reportEmail = (document.getElementById('omr-report-email-input')?.value || 'ndduy.agu@gmail.com').trim() || 'ndduy.agu@gmail.com';
+          const pushToSheet = !!document.getElementById('omr-drive-push-sheet')?.checked;
+
+          if (!config.appsScriptUrl || !config.appsScriptUrl.startsWith('https://')) {
+            showToast('Thầy cần dán URL Google Apps Script (Mã.gs) ở Tab 4 Cấu hình trước nhé!', 'error');
+            return;
+          }
+          if (!folderRaw) {
+            showToast('Thầy hãy dán Link hoặc ID thư mục Google Drive chứa ảnh bài làm!', 'error');
+            document.getElementById('omr-drive-folder-input')?.focus();
+            return;
+          }
+
+          // Collect paperKeys from selected Bộ đề (or all loaded keys if 'all')
+          const activeSet = getActiveOmrSet();
+          let payloadKeys = {};
+          let payloadScoring = {
+            p1PointExpr: config.p1PointExpr || String(config.p1PointPerQ || 0.25),
+            p1PointPerQ: config.p1PointPerQ || 0.25,
+            p2MaxPointPerQ: config.p2MaxPointPerQ || 1.0,
+            p3PointPerQ: config.p3PointPerQ || 0.25
+          };
+          let setName = `Khối ${activeGrade} · ${config.examTitle || 'Đề kiểm tra'}`;
+          let gradeVal = String(activeGrade);
+
+          if (activeSet && activeSet.paperKeys) {
+            payloadKeys = activeSet.paperKeys;
+            if (activeSet.scoring) payloadScoring = activeSet.scoring;
+            setName = activeSet.name;
+            gradeVal = String(activeSet.grade || activeGrade);
+          } else {
+            // Merge all available keys
+            ['10', '11', '12'].forEach(g => {
+              if (paperKeysByGrade && paperKeysByGrade[g]) Object.assign(payloadKeys, paperKeysByGrade[g]);
+            });
+            Object.assign(payloadKeys, buildCompactPaperKeys());
+          }
+
+          const codeCount = Object.keys(payloadKeys).filter(k => k !== 'default').length;
+          if (codeCount === 0) {
+            showToast('Chưa có mã đề nào trong bộ đề đang chọn! Thầy hãy chọn Bộ đề hoặc bấm "Tải kho đề từ Sheets" trước.', 'error');
+            return;
+          }
+
+          try {
+            localStorage.setItem('exam4p_omr_drive_folder_v1', folderRaw);
+            localStorage.setItem('exam4p_omr_report_email_v1', reportEmail);
+          } catch (e) {}
+
+          const defaultClass = (document.getElementById('omr-default-class')?.value || '').trim();
+          const scoreColumn = document.getElementById('omr-score-col')?.value || config.scoreColumn || 'KTTX 1';
+          const p2Mode = document.getElementById('omr-p2-mode')?.value || config.p2Mode || 'bgd';
+
+          const payload = {
+            action: 'grade_drive_folder',
+            folderId: folderRaw,
+            reportEmail,
+            setName,
+            grade: gradeVal,
+            defaultClass,
+            scoreColumn,
+            p2Mode,
+            pushToSheet,
+            outputFolderId: OMR_DRIVE_FOLDER_ID,
+            paperKeys: payloadKeys,
+            scoring: payloadScoring
+          };
+
+          if (btn) btn.disabled = true;
+          if (stEl) stEl.innerHTML = `<span class="text-sky-800">Đang gửi lệnh chấm thư mục Drive theo bộ đề <b>${escapeHtml(setName)}</b> (${codeCount} mã)...</span>`;
+
+          try {
+            let queuedOk = false;
+            try {
+              const resp = await fetch(config.appsScriptUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+              });
+              if (resp.ok) {
+                const resJson = await resp.json();
+                if (resJson && resJson.status === 'queued') {
+                  queuedOk = true;
+                  if (stEl) stEl.innerHTML = `<span class="text-emerald-800">✓ Đã xếp hàng chấm <b>${resJson.total} ảnh</b> trong thư mục "${escapeHtml(resJson.folderName || '')}". Khi xong hệ thống tự gửi PDF + CSV về <b>${escapeHtml(reportEmail)}</b>!</span>`;
+                  showToast(`Đã bắt đầu chấm ngầm ${resJson.total} ảnh trên Google Drive!`, 'success');
+                } else if (resJson && resJson.message) {
+                  if (stEl) stEl.innerHTML = `<span class="text-rose-700">⚠ ${escapeHtml(resJson.message)}</span>`;
+                  showToast(resJson.message, 'error');
+                  return;
+                }
+              }
+            } catch (corsErr) {
+              await fetch(config.appsScriptUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              queuedOk = true;
+              if (stEl) stEl.innerHTML = `<span class="text-emerald-800">✓ Đã gửi lệnh chấm Drive theo bộ <b>${escapeHtml(setName)}</b>! Máy chủ Google đang chạy ngầm và sẽ gửi file PDF + CSV về <b>${escapeHtml(reportEmail)}</b>.</span>`;
+              showToast(`Đã gửi lệnh chấm Drive! File điểm sẽ gửi về ${reportEmail}.`, 'success');
+            }
+
+            if (queuedOk) {
+              if (omrDrivePollTimer) clearInterval(omrDrivePollTimer);
+              setTimeout(() => fetchDriveGradingStatus(false), 7000);
+              omrDrivePollTimer = setInterval(() => fetchDriveGradingStatus(false), 12000);
+            }
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+
         document.getElementById('omr-reload-cloud-keys-btn')?.addEventListener('click', async () => {
           const btn = document.getElementById('omr-reload-cloud-keys-btn');
           if (btn) btn.disabled = true;
@@ -9163,6 +9670,7 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
             subjectTag: document.getElementById('cfg-subject-tag').value.trim() || '[TU-LUAN]',
             teacherEmail: document.getElementById('cfg-teacher-email').value.trim() || DEFAULT_CONFIG.teacherEmail,
             geminiApiKey: document.getElementById('cfg-gemini-key').value.trim(),
+            geminiBackupKeys: (document.getElementById('cfg-gemini-backup-keys')?.value || '').trim(),
             appsScriptUrl: document.getElementById('cfg-apps-script-url').value.trim()
           };
           if (newPin.length >= 4) {
