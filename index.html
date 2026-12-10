@@ -2652,6 +2652,23 @@
             const respGrade = data.grade ? String(data.grade) : gKey;
             // Chỉ nạp vào đúng khối tương ứng, tuyệt đối không để khối này đè lên khối khác
             if (respGrade === gKey) {
+              const prevBank = examBanks[gKey];
+              if (prevBank && data.examBank) {
+                ['part1', 'part2', 'part3', 'part4'].forEach(pk => {
+                  const prevArr = Array.isArray(prevBank[pk]) ? prevBank[pk] : [];
+                  const nextArr = Array.isArray(data.examBank[pk]) ? data.examBank[pk] : [];
+                  nextArr.forEach((nq, idx) => {
+                    if (Array.isArray(nq.images) && nq.images.length > 0) return;
+                    const nKey = String(nq.text || '').trim().slice(0, 45).toLowerCase();
+                    const hit = (prevArr[idx] && prevArr[idx].images && prevArr[idx].images.length && String(prevArr[idx].text || '').trim().slice(0, 45).toLowerCase() === nKey)
+                      ? prevArr[idx]
+                      : prevArr.find(pq => Array.isArray(pq.images) && pq.images.length > 0 && nKey && String(pq.text || '').trim().slice(0, 45).toLowerCase() === nKey);
+                    if (hit && Array.isArray(hit.images) && hit.images.length > 0) {
+                      nq.images = hit.images.slice();
+                    }
+                  });
+                });
+              }
               examBanks[gKey] = data.examBank;
               cloudGradeFetched[gKey] = true;
               try { localStorage.setItem('exam4p_banks_v3', JSON.stringify(examBanks)); } catch (e) {}
@@ -4342,6 +4359,7 @@ QUY TẮC BẮT BUỘC CHO PHẦN III (part3 - Trả lời ngắn):
 - Trường "answer" CHỈ ghi giá trị số kết quả bằng dấu chấm thập phân (ví dụ "24.3" hoặc "668" hoặc "-15"), TUYỆT ĐỐI KHÔNG để trống, không ghi kèm đơn vị vào "answer", và không điền "0" khi kết quả tính ra khác 0.
 - Trường "unit" ghi đơn vị (ví dụ "kJ", "lít", "atm", "cm/s", "°C", hoặc "" nếu không có).
 QUY TẮC BẮT BUỘC CHO PHẦN I & PHẦN II ĐỂ ĐẠT ĐỘ CHÍNH XÁC 100%:
+- QUAN TRỌNG VỀ HÌNH ẢNH: Nếu trong câu hỏi có thẻ [[IMG:IMG_1]], [[IMG:IMG_2]]... thì GIỮ NGUYÊN các thẻ đó trong trường "text" của đúng câu hỏi đó.
 - Với mỗi câu Phần I (part1): PHẢI suy luận/tính toán trong "explain" TRƯỚC, sau đó mới chọn chữ cái đáp án đúng "answerLetter" là "A", "B", "C" hoặc "D" khớp chính xác với vị trí trong mảng "options".
 - Với mỗi câu Phần II (part2): PHẢI phân tích/tính từng ý a, b, c, d trong "explain" TRƯỚC, sau đó mới gán boolean true (Đúng) hoặc false (Sai) thật chính xác cho từng ý trong "statements".
 CHỈ trả về JSON hợp lệ đúng cấu trúc sau:
@@ -4357,7 +4375,7 @@ ${rawText}`;
 
             const aiResult = await callGeminiJson([{ text: prompt }]);
             if (aiResult.ok && aiResult.json) {
-              const normalized = normalizeImportedBank(aiResult.json);
+              const normalized = normalizeImportedBank(aiResult.json, quickParsed);
               const totalQ = normalized.part1.length + normalized.part2.length + normalized.part3.length + normalized.part4.length;
               if (totalQ > 0) {
                 return { bank: normalized, mode: `Gemini AI (${aiResult.model} — đã tự giải đủ 4 phần)` };
@@ -4443,36 +4461,80 @@ ${rawText}`;
         return false;
       }
 
-      function normalizeImportedBank(raw) {
+      function mergeQuestionImagesFromFallback(targetList, fallbackList) {
+        if (!Array.isArray(targetList) || !Array.isArray(fallbackList) || !fallbackList.length) return;
+        const normTxt = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9à-ỹ]+/gi, ' ').trim();
+        targetList.forEach((tq, idx) => {
+          if (Array.isArray(tq.images) && tq.images.length > 0) return;
+          const fbAtIdx = fallbackList[idx];
+          if (fbAtIdx && Array.isArray(fbAtIdx.images) && fbAtIdx.images.length > 0 && targetList.length === fallbackList.length) {
+            tq.images = fbAtIdx.images.slice();
+            return;
+          }
+          const tNorm = normTxt(tq.text);
+          const tPrefix = tNorm.slice(0, 36);
+          const match = fallbackList.find(fq => {
+            if (!Array.isArray(fq.images) || !fq.images.length) return false;
+            const fNorm = normTxt(fq.text);
+            return (tPrefix.length >= 12 && fNorm.includes(tPrefix)) || (fNorm.slice(0, 36).length >= 12 && tNorm.includes(fNorm.slice(0, 36)));
+          });
+          if (match) tq.images = match.images.slice();
+        });
+      }
+
+      function normalizeImportedBank(raw, fallbackBank = null) {
         const now = Date.now();
-        const part1 = (raw.part1 || []).map((q, i) => ({
-          id: q.id || `p1_ai_${now}_${i}`,
-          text: cleanQuestionText(q.text),
-          options: Array.isArray(q.options) && q.options.length >= 4 ? q.options.slice(0, 4).map(cleanOptionText) : ['A', 'B', 'C', 'D'],
-          answer: parsePart1AnswerIndex(q.answerLetter != null ? q.answerLetter : q.answer),
-          explain: String(q.explain || '')
-        }));
-        const part2 = (raw.part2 || []).map((q, i) => ({
-          id: q.id || `p2_ai_${now}_${i}`,
-          text: cleanQuestionText(q.text),
-          statements: ['a', 'b', 'c', 'd'].map((k, idx) => {
-            const st = (q.statements && q.statements[idx]) || {};
-            return { key: k, text: cleanOptionText(st.text || `Ý ${k}`), answer: parseBoolAnswer(st.answer) };
-          }),
-          explain: String(q.explain || '')
-        }));
+        const collectImgs = (existingImgs, textsArr) => {
+          const out = Array.isArray(existingImgs) ? existingImgs.slice() : [];
+          textsArr.forEach(t => {
+            const ex = extractImageTokens(t);
+            ex.images.forEach(src => { if (src && !out.includes(src)) out.push(src); });
+          });
+          return out;
+        };
+        const part1 = (raw.part1 || []).map((q, i) => {
+          const rawOpts = Array.isArray(q.options) && q.options.length >= 4 ? q.options.slice(0, 4) : ['A', 'B', 'C', 'D'];
+          const imgs = collectImgs(q.images, [q.text, ...rawOpts]);
+          const qObj = {
+            id: q.id || `p1_ai_${now}_${i}`,
+            text: cleanQuestionText(extractImageTokens(q.text).cleaned),
+            options: rawOpts.map(o => cleanOptionText(extractImageTokens(o).cleaned)),
+            answer: parsePart1AnswerIndex(q.answerLetter != null ? q.answerLetter : q.answer),
+            explain: String(q.explain || '')
+          };
+          if (imgs.length) qObj.images = imgs;
+          return qObj;
+        });
+        const part2 = (raw.part2 || []).map((q, i) => {
+          const stTexts = ['a', 'b', 'c', 'd'].map((_, idx) => ((q.statements && q.statements[idx]) || {}).text || '');
+          const imgs = collectImgs(q.images, [q.text, ...stTexts]);
+          const qObj = {
+            id: q.id || `p2_ai_${now}_${i}`,
+            text: cleanQuestionText(extractImageTokens(q.text).cleaned),
+            statements: ['a', 'b', 'c', 'd'].map((k, idx) => {
+              const st = (q.statements && q.statements[idx]) || {};
+              return { key: k, text: cleanOptionText(extractImageTokens(st.text || `Ý ${k}`).cleaned), answer: parseBoolAnswer(st.answer) };
+            }),
+            explain: String(q.explain || '')
+          };
+          if (imgs.length) qObj.images = imgs;
+          return qObj;
+        });
         const part3 = (raw.part3 || []).map((q, i) => {
           const rawAns = String(q.answer != null ? q.answer : '').replace(',', '.').trim();
           const numMatch = rawAns.match(/-?\d+(?:\.\d+)?/);
           const cleanAns = numMatch ? numMatch[0] : (rawAns || '0');
-          return {
+          const imgs = collectImgs(q.images, [q.text]);
+          const qObj = {
             id: q.id || `p3_ai_${now}_${i}`,
-            text: cleanQuestionText(q.text),
+            text: cleanQuestionText(extractImageTokens(q.text).cleaned),
             answer: cleanAns,
             tolerance: Number(q.tolerance) || 0.05,
             unit: String(q.unit || ''),
             explain: String(q.explain || '')
           };
+          if (imgs.length) qObj.images = imgs;
+          return qObj;
         });
         const part4 = (raw.part4 || []).map((q, i) => {
           const rubric = Array.isArray(q.rubric) && q.rubric.length > 0
@@ -4483,8 +4545,17 @@ ${rawText}`;
                 { id: `r_ai_${now}_${i}_2`, label: 'Tính ra kết quả đúng kèm đơn vị', points: 0.5 }
               ];
           const maxScore = round2(Number(q.maxScore) || rubric.reduce((acc, r) => acc + r.points, 0));
-          return { id: q.id || `p4_ai_${now}_${i}`, text: cleanQuestionText(q.text), maxScore, rubric };
+          const imgs = collectImgs(q.images, [q.text]);
+          const qObj = { id: q.id || `p4_ai_${now}_${i}`, text: cleanQuestionText(extractImageTokens(q.text).cleaned), maxScore, rubric };
+          if (imgs.length) qObj.images = imgs;
+          return qObj;
         });
+        if (fallbackBank) {
+          mergeQuestionImagesFromFallback(part1, fallbackBank.part1);
+          mergeQuestionImagesFromFallback(part2, fallbackBank.part2);
+          mergeQuestionImagesFromFallback(part3, fallbackBank.part3);
+          mergeQuestionImagesFromFallback(part4, fallbackBank.part4);
+        }
         return { part1, part2, part3, part4 };
       }
 
@@ -5100,20 +5171,21 @@ ${rawText}`;
                   const id = relEls[i].getAttribute('Id');
                   const target = relEls[i].getAttribute('Target') || '';
                   if (!id) continue;
-                  const fullTarget = target.startsWith('word/') ? target : ('word/' + target.replace(/^\/+/, ''));
-                  if (/embeddings\/oleObject/i.test(target)) {
+                  const normTarget = target.replace(/^(\.\.\/|\/)+/, '');
+                  const fullTarget = normTarget.startsWith('word/') ? normTarget : ('word/' + normTarget);
+                  if (/embeddings\/oleObject/i.test(normTarget)) {
                     const oleEntry = zip.file(fullTarget);
                     if (oleEntry) {
                       const bin = await oleEntry.async('uint8array');
                       const latex = decodeMathTypeOleToLatex(bin);
                       if (latex) oleLatexByRelId[id] = latex;
                     }
-                  } else if (/media\/.+\.(png|jpe?g|gif|webp)$/i.test(target)) {
-                    const imgEntry = zip.file(fullTarget);
+                  } else if (/media\/.+\.(png|jpe?g|gif|webp|bmp)$/i.test(normTarget)) {
+                    const imgEntry = zip.file(fullTarget) || zip.file(normTarget);
                     if (imgEntry) {
-                      const extMatch = target.match(/\.(png|jpe?g|gif|webp)$/i);
+                      const extMatch = normTarget.match(/\.(png|jpe?g|gif|webp|bmp)$/i);
                       const ext = (extMatch ? extMatch[1] : 'png').toLowerCase();
-                      const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
+                      const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : (ext === 'bmp' ? 'image/bmp' : 'image/jpeg')));
                       const b64 = await imgEntry.async('base64');
                       const tok = `IMG_${++imgSeq}`;
                       lastImportedMediaMap[tok] = `data:${mime};base64,${b64}`;
@@ -5174,12 +5246,20 @@ ${rawText}`;
                         } else {
                           runTxt += ' [Công thức] ';
                         }
-                      } else if (sln === 'drawing' || sln === 'pict') {
-                        const blip = sub.getElementsByTagNameNS('*', 'blip')[0] || sub.getElementsByTagNameNS('*', 'imagedata')[0];
-                        const rId = blip ? (blip.getAttribute('r:embed') || blip.getAttribute('r:id') || blip.getAttribute('embed') || blip.getAttribute('id') || '') : '';
-                        if (rId && imgTokenByRelId[rId]) {
-                          runTxt += ` [[IMG:${imgTokenByRelId[rId]}]] `;
-                        }
+                      } else if (sln === 'drawing' || sln === 'pict' || sln === 'AlternateContent') {
+                        const searchRoot = (sln === 'AlternateContent' && sub.getElementsByTagNameNS('*', 'Choice')[0]) || sub;
+                        const mediaNodes = [
+                          ...Array.from(searchRoot.getElementsByTagNameNS('*', 'blip')),
+                          ...Array.from(searchRoot.getElementsByTagNameNS('*', 'imagedata'))
+                        ];
+                        const seenIds = new Set();
+                        mediaNodes.forEach(mn => {
+                          const rId = mn.getAttribute('r:embed') || mn.getAttribute('r:id') || mn.getAttribute('embed') || mn.getAttribute('id') || '';
+                          if (rId && imgTokenByRelId[rId] && !seenIds.has(rId)) {
+                            seenIds.add(rId);
+                            runTxt += ` [[IMG:${imgTokenByRelId[rId]}]] `;
+                          }
+                        });
                       }
                     }
                     if (vert === 'superscript' && runTxt) runTxt = toUnicodeSup(runTxt);
@@ -6128,19 +6208,21 @@ ${JSON.stringify(allRubric)}
         })));
       }
 
+      let docxDrawingPrSeq = 1000;
       function docxImageParagraphs(images, mediaCollector) {
         if (!Array.isArray(images) || images.length === 0 || !mediaCollector) return '';
         return images.map(src => {
           const m = registerDocxImage(src, mediaCollector);
           if (!m) return '';
+          const uid = ++docxDrawingPrSeq;
           return (
             `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr>` +
             `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
             `<wp:extent cx="__CX_${m.rId}__" cy="__CY_${m.rId}__"/>` +
-            `<wp:docPr id="${m.docPrId}" name="Picture ${m.docPrId}"/>` +
+            `<wp:docPr id="${uid}" name="Picture ${uid}"/>` +
             `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
             `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-            `<pic:pic><pic:nvPicPr><pic:cNvPr id="${m.docPrId}" name="${m.filename}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+            `<pic:pic><pic:nvPicPr><pic:cNvPr id="${uid}" name="${m.filename}"/><pic:cNvPicPr/></pic:nvPicPr>` +
             `<pic:blipFill><a:blip r:embed="${m.rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
             `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="__CX_${m.rId}__" cy="__CY_${m.rId}__"/></a:xfrm>` +
             `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
