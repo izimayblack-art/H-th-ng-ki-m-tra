@@ -3640,6 +3640,16 @@
                   <input type="text" id="aq-explain" value="${escapeHtml(q ? q.explain : '')}" placeholder="Giải thích ngắn..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none">
                 </div>
               </div>
+              <div id="aq-images-box" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-slate-700">Hình ảnh kèm câu hỏi (<span id="aq-img-count">${(q && Array.isArray(q.images)) ? q.images.length : 0}</span>)</span>
+                  <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-semibold transition">
+                    + Thêm ảnh (hoặc dán Ctrl+V)
+                    <input type="file" id="aq-img-upload" accept="image/*" multiple class="hidden" />
+                  </label>
+                </div>
+                <div id="aq-img-preview" class="flex flex-wrap gap-2"></div>
+              </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
                 ${q ? 'Lưu thay đổi & Đồng bộ' : '+ Thêm câu Phần I & Đồng bộ'}
               </button>
@@ -3763,6 +3773,50 @@
             </form>
           `;
         }
+        if (authorPart === 1) {
+          const curQ = isEditing ? examBank.part1.find(x => x.id === editingQuestionId) : null;
+          window._aqDraftImages = (curQ && Array.isArray(curQ.images)) ? curQ.images.slice() : [];
+          const renderAqImgPreview = () => {
+            const prevEl = document.getElementById('aq-img-preview');
+            const cntEl = document.getElementById('aq-img-count');
+            if (cntEl) cntEl.textContent = String((window._aqDraftImages || []).length);
+            if (!prevEl) return;
+            if (!window._aqDraftImages || !window._aqDraftImages.length) {
+              prevEl.innerHTML = '<span class="text-[11px] text-slate-400">Chưa có hình. Bấm "+ Thêm ảnh" hoặc nhấn Ctrl+V để dán ảnh chụp đồ thị vào câu này.</span>';
+              return;
+            }
+            prevEl.innerHTML = window._aqDraftImages.map((src, idx) => {
+              const isVec = /^data:(image\/x-[ew]mf|application\/vnd\.word-drawing\+xml);/i.test(String(src || ''));
+              return `<div class="relative inline-block border border-slate-200 rounded-lg bg-white p-1">${isVec ? `<div class="px-2 py-3 text-[11px] font-semibold text-indigo-700">📐 Hình Word #${idx + 1}</div>` : `<img src="${src}" class="h-16 w-auto max-w-[140px] object-contain rounded" />`}<button type="button" data-aq-del-img="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button></div>`;
+            }).join('');
+            prevEl.querySelectorAll('[data-aq-del-img]').forEach(b => b.addEventListener('click', () => {
+              window._aqDraftImages.splice(parseInt(b.dataset.aqDelImg, 10), 1);
+              renderAqImgPreview();
+            }));
+          };
+          renderAqImgPreview();
+          document.getElementById('aq-img-upload')?.addEventListener('change', async ev => {
+            for (const f of Array.from(ev.target.files || [])) {
+              const du = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+              if (du) window._aqDraftImages.push(du);
+            }
+            renderAqImgPreview();
+            ev.target.value = '';
+          });
+          document.getElementById('author-q-form')?.addEventListener('paste', async ev => {
+            const items = Array.from(ev.clipboardData?.items || []);
+            const imgItems = items.filter(it => it.type && it.type.startsWith('image/'));
+            if (!imgItems.length) return;
+            for (const it of imgItems) {
+              const f = it.getAsFile();
+              if (!f) continue;
+              const du = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+              if (du) window._aqDraftImages.push(du);
+            }
+            renderAqImgPreview();
+            showToast('Đã dán hình ảnh vào câu hỏi! Bấm "Lưu thay đổi & Đồng bộ" để lưu.', 'success');
+          });
+        }
       }
 
       function renderAuthorQuestionList() {
@@ -3796,6 +3850,7 @@
                   <button type="button" data-delete-q="${q.id}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs font-medium">Xóa</button>
                 </div>
               </div>
+              ${renderQuestionImagesHtml(q.images, "max-h-20")}
               <div class="text-[11px] text-slate-500">${meta}</div>
             </div>
           `;
@@ -3811,11 +3866,12 @@
           const options = [0, 1, 2, 3].map(i => document.getElementById(`aq-opt-${i}`).value.trim());
           const answer = parseInt(document.getElementById('aq-ans').value, 10) || 0;
           const explain = document.getElementById('aq-explain').value.trim();
+          const draftImgs = Array.isArray(window._aqDraftImages) ? window._aqDraftImages.slice() : [];
           if (editingQuestionId) {
             const target = examBank.part1.find(x => x.id === editingQuestionId);
-            if (target) Object.assign(target, { text, options, answer, explain });
+            if (target) Object.assign(target, { text, options, answer, explain, images: draftImgs });
           } else {
-            examBank.part1.push({ id: 'p1_' + Date.now(), text, options, answer, explain });
+            examBank.part1.push({ id: 'p1_' + Date.now(), text, options, answer, explain, images: draftImgs });
           }
         } else if (authorPart === 2) {
           const statements = ['a', 'b', 'c', 'd'].map(k => ({
@@ -4572,9 +4628,14 @@ ${rawText}`;
 
       function renderQuestionImagesHtml(images, maxHClass = 'max-h-56') {
         if (!Array.isArray(images) || images.length === 0) return '';
-        return `<div class="flex flex-wrap gap-2 pt-1.5">${images.map((src, i) =>
-          `<img src="${src}" alt="Hình minh họa ${i + 1}" data-open-lightbox="true" class="${maxHClass} w-auto max-w-full rounded-lg border border-slate-200 bg-white p-1 object-contain cursor-pointer hover:border-indigo-400 transition">`
-        ).join('')}</div>`;
+        return `<div class="flex flex-wrap gap-2 pt-1.5">${images.map((src, i) => {
+          const s = String(src || '');
+          if (/^data:(image\/x-[ew]mf|application\/vnd\.word-drawing\+xml);/i.test(s)) {
+            const kind = /word-drawing/i.test(s) ? 'Hình vẽ Vector Word' : 'Hình đồ thị Word (.emf/.wmf)';
+            return `<div class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-semibold inline-flex items-center gap-1.5">📐 ${kind} #${i + 1} (xuất đủ khi tải .docx)</div>`;
+          }
+          return `<img src="${src}" alt="Hình minh họa ${i + 1}" data-open-lightbox="true" class="${maxHClass} w-auto max-w-full rounded-lg border border-slate-200 bg-white p-1 object-contain cursor-pointer hover:border-indigo-400 transition">`;
+        }).join('')}</div>`;
       }
 
       // Parse structured .TXT / extracted Word exam file into 3 or 4 parts
@@ -5180,12 +5241,17 @@ ${rawText}`;
                       const latex = decodeMathTypeOleToLatex(bin);
                       if (latex) oleLatexByRelId[id] = latex;
                     }
-                  } else if (/media\/.+\.(png|jpe?g|gif|webp|bmp)$/i.test(normTarget)) {
+                  } else if (/media\/.+\.(png|jpe?g|gif|webp|bmp|emf|wmf)$/i.test(normTarget)) {
                     const imgEntry = zip.file(fullTarget) || zip.file(normTarget);
                     if (imgEntry) {
-                      const extMatch = normTarget.match(/\.(png|jpe?g|gif|webp|bmp)$/i);
+                      const extMatch = normTarget.match(/\.(png|jpe?g|gif|webp|bmp|emf|wmf)$/i);
                       const ext = (extMatch ? extMatch[1] : 'png').toLowerCase();
-                      const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : (ext === 'bmp' ? 'image/bmp' : 'image/jpeg')));
+                      const mime = ext === 'png' ? 'image/png'
+                        : (ext === 'gif' ? 'image/gif'
+                        : (ext === 'webp' ? 'image/webp'
+                        : (ext === 'bmp' ? 'image/bmp'
+                        : (ext === 'emf' ? 'image/x-emf'
+                        : (ext === 'wmf' ? 'image/x-wmf' : 'image/jpeg')))));
                       const b64 = await imgEntry.async('base64');
                       const tok = `IMG_${++imgSeq}`;
                       lastImportedMediaMap[tok] = `data:${mime};base64,${b64}`;
@@ -5260,6 +5326,20 @@ ${rawText}`;
                             runTxt += ` [[IMG:${imgTokenByRelId[rId]}]] `;
                           }
                         });
+                        if (seenIds.size === 0 && (sln === 'drawing' || sln === 'AlternateContent')) {
+                          try {
+                            const drawNode = sln === 'drawing' ? sub : (searchRoot.getElementsByTagNameNS('*', 'drawing')[0] || null);
+                            if (drawNode) {
+                              const rawXml = new XMLSerializer().serializeToString(drawNode);
+                              if (rawXml && !/r:embed=|r:id=/i.test(rawXml)) {
+                                const utf8B64 = btoa(unescape(encodeURIComponent(rawXml)));
+                                const tok = `IMG_${++imgSeq}`;
+                                lastImportedMediaMap[tok] = `data:application/vnd.word-drawing+xml;base64,${utf8B64}`;
+                                runTxt += ` [[IMG:${tok}]] `;
+                              }
+                            }
+                          } catch (e) {}
+                        }
                       }
                     }
                     if (vert === 'superscript' && runTxt) runTxt = toUnicodeSup(runTxt);
@@ -6172,7 +6252,11 @@ ${JSON.stringify(allRubric)}
         if (existing) return existing;
         const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
         const mime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/png';
-        const ext = mime.includes('png') ? 'png' : (mime.includes('gif') ? 'gif' : 'jpeg');
+        const ext = mime.includes('png') ? 'png'
+          : (mime.includes('gif') ? 'gif'
+          : (mime.includes('bmp') ? 'bmp'
+          : (mime.includes('emf') ? 'emf'
+          : (mime.includes('wmf') ? 'wmf' : 'jpeg'))));
         const base64 = dataUrl.split('base64,')[1];
         const idx = mediaCollector.length + 1;
         const item = {
@@ -6212,6 +6296,14 @@ ${JSON.stringify(allRubric)}
       function docxImageParagraphs(images, mediaCollector) {
         if (!Array.isArray(images) || images.length === 0 || !mediaCollector) return '';
         return images.map(src => {
+          if (typeof src === 'string' && src.startsWith('data:application/vnd.word-drawing+xml;base64,')) {
+            try {
+              const rawXml = decodeURIComponent(escape(atob(src.split('base64,')[1])));
+              const uid = ++docxDrawingPrSeq;
+              const patched = rawXml.replace(/(<wp:docPr\b[^>]*\bid=")\d+(")/gi, `$1${uid}$2`);
+              return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r>${patched}</w:r></w:p>`;
+            } catch (e) { return ''; }
+          }
           const m = registerDocxImage(src, mediaCollector);
           if (!m) return '';
           const uid = ++docxDrawingPrSeq;
@@ -6391,6 +6483,9 @@ ${JSON.stringify(allRubric)}
           '<Default Extension="jpeg" ContentType="image/jpeg"/>' +
           '<Default Extension="jpg" ContentType="image/jpeg"/>' +
           '<Default Extension="gif" ContentType="image/gif"/>' +
+          '<Default Extension="bmp" ContentType="image/bmp"/>' +
+          '<Default Extension="emf" ContentType="image/x-emf"/>' +
+          '<Default Extension="wmf" ContentType="image/x-wmf"/>' +
           '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
           '</Types>'
         );
@@ -6421,7 +6516,11 @@ ${JSON.stringify(allRubric)}
           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
           'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
           'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
-          'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+          'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
+          'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" ' +
+          'xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" ' +
+          'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" ' +
+          'xmlns:v="urn:schemas-microsoft-com:vml">' +
           '<w:body>' + finalBodyXml +
           '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1417"/></w:sectPr>' +
           '</w:body></w:document>'
