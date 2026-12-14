@@ -1229,9 +1229,29 @@
                 </select>
               </div>
             </div>
+            <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold text-amber-900 uppercase tracking-wide text-[11px]">Thang điểm đang chấm:</span>
+                <label class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                  <span>P.I/câu</span>
+                  <input type="text" id="omr-p1-pt" value="0.25" placeholder="VD: 1/3" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center text-slate-800" title="Nhập số thập phân hoặc phân số (VD: 1/3 cho 15 câu = 5đ)" />
+                </label>
+                <label class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                  <span>P.II max/câu</span>
+                  <input type="number" step="0.25" id="omr-p2-max" value="1" class="w-14 px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center text-slate-800" />
+                </label>
+                <label class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                  <span>P.III/câu</span>
+                  <input type="text" id="omr-p3-pt" value="0.5" placeholder="0.5" class="w-14 px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center text-slate-800" />
+                </label>
+                <button type="button" id="omr-preset-k11-btn" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold transition" title="Áp nhanh thang 15 câu P.I (1/3đ = 5đ) + 2 P.II (2đ) + 2 P.III (0,5đ = 1đ) + P.IV (2đ)">Thang 15-2-2 (10đ)</button>
+                <button type="button" id="omr-preset-k12-btn" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold transition" title="Áp nhanh thang chuẩn 0,25đ/câu P.I và 0,25đ/câu P.III">Thang chuẩn (0,25đ)</button>
+              </div>
+              <div id="omr-scoring-total-preview" class="text-[11px] font-bold text-amber-900"></div>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div class="text-[11px] text-slate-500">
-                Thầy có thể đổi <strong>Cách tính Phần II</strong> bất cứ lúc nào (kể cả sau khi quét xong cả lớp) — toàn bộ điểm sẽ tự động cập nhật ngay.
+                Thầy có thể đổi <strong>Thang điểm</strong> hoặc <strong>Cách tính Phần II</strong> bất cứ lúc nào (kể cả sau khi quét xong cả lớp) — toàn bộ điểm sẽ tự tính lại ngay.
               </div>
               <div class="flex flex-wrap gap-2">
                 <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
@@ -7438,9 +7458,12 @@ ${JSON.stringify(allRubric)}
         if (resolved.exact && resolved.matchedCode) rec.matchedVariantKey = resolved.matchedCode;
 
         const sc = resolved.scoring || config;
-        const p1Pt = parsePointValue(sc.p1PointExpr || sc.p1PointPerQ, 0.25);
-        const p2MaxPerQ = parsePointValue(sc.p2MaxPointPerQ, 1.0);
-        const p3Pt = parsePointValue(sc.p3PointPerQ, 0.25);
+        const uiP1 = document.getElementById('omr-p1-pt')?.value?.trim();
+        const uiP2 = document.getElementById('omr-p2-max')?.value?.trim();
+        const uiP3 = document.getElementById('omr-p3-pt')?.value?.trim();
+        const p1Pt = parsePointValue(uiP1 || sc.p1PointExpr || sc.p1PointPerQ, 0.25);
+        const p2MaxPerQ = parsePointValue(uiP2 || sc.p2MaxPointPerQ, 1.0);
+        const p3Pt = parsePointValue(uiP3 || sc.p3PointPerQ, 0.25);
         const bgdScale = [0, 0.1, 0.25, 0.5, 1.0];
 
         let p1Score = 0, p1Correct = 0;
@@ -8030,7 +8053,7 @@ ${JSON.stringify(allRubric)}
       }
 
       function getActiveOmrPart4List(examCodeHint) {
-        const set = (typeof getSelectedOmrExamSet === 'function') ? getSelectedOmrExamSet() : null;
+        const set = (typeof getActiveOmrSet === 'function') ? getActiveOmrSet() : null;
         if (set && set.grade && examBanks && examBanks[set.grade] && Array.isArray(examBanks[set.grade].part4) && examBanks[set.grade].part4.length) {
           return examBanks[set.grade].part4;
         }
@@ -10712,7 +10735,111 @@ Tiêu đề: ${d.subj}`, 'Đã sao chép Email thầy & Tiêu đề chuẩn đ�
             showToast('Link Drive: ' + (lastOmrDriveShareUrl || OMR_DRIVE_FOLDER_URL), 'info');
           }
         });
-        document.getElementById('omr-p2-mode')?.addEventListener('change', e => {
+              function updateOmrScoringTotalPreview() {
+        const el = document.getElementById('omr-scoring-total-preview');
+        if (!el) return;
+        const activeSet = getActiveOmrSet();
+        const sampleCode = activeSet && activeSet.paperKeys ? (Object.keys(activeSet.paperKeys).find(k => k !== 'default') || 'ORIG') : 'ORIG';
+        const res = resolveOmrExamBank(sampleCode);
+        const bank = (res && res.bank) || examBank;
+        const p1N = (bank.part1 || []).length;
+        const p2N = (bank.part2 || []).length;
+        const p3N = (bank.part3 || []).length;
+        const p4Max = (getActiveOmrPart4List(sampleCode) || []).reduce((a, q) => a + (parseFloat(q.maxScore) || 0), 0);
+        const p1Pt = parsePointValue(document.getElementById('omr-p1-pt')?.value, 0.25);
+        const p2Max = parsePointValue(document.getElementById('omr-p2-max')?.value, 1.0);
+        const p3Pt = parsePointValue(document.getElementById('omr-p3-pt')?.value, 0.25);
+        const sum = round2(p1N * p1Pt + p2N * p2Max + p3N * p3Pt + p4Max);
+        el.textContent = `Tổng cấu trúc: ${round2(p1N * p1Pt)} (P.I) + ${round2(p2N * p2Max)} (P.II) + ${round2(p3N * p3Pt)} (P.III) + ${round2(p4Max)} (P.IV) = ${sum.toFixed(2)}đ`;
+      }
+
+      function syncOmrScoringBarFromActiveSet() {
+        const activeSet = getActiveOmrSet();
+        const p1El = document.getElementById('omr-p1-pt');
+        const p2El = document.getElementById('omr-p2-max');
+        const p3El = document.getElementById('omr-p3-pt');
+        if (!p1El || !p2El || !p3El) return;
+
+        // Xác định số câu của bộ đề đang chọn để tự nhận thang hợp lý nếu bộ đề cũ lưu nhầm thang Khối 12
+        const sampleCode = activeSet && activeSet.paperKeys ? (Object.keys(activeSet.paperKeys).find(k => k !== 'default') || 'ORIG') : 'ORIG';
+        const res = resolveOmrExamBank(sampleCode);
+        const bank = (res && res.bank) || examBank;
+        const p1N = (bank.part1 || []).length;
+        const p2N = (bank.part2 || []).length;
+        const p3N = (bank.part3 || []).length;
+
+        let sc = (activeSet && activeSet.scoring) ? Object.assign({}, activeSet.scoring) : {
+          p1PointExpr: config.p1PointExpr || String(config.p1PointPerQ || 0.25),
+          p2MaxPointPerQ: config.p2MaxPointPerQ || 1.0,
+          p3PointPerQ: config.p3PointPerQ != null ? config.p3PointPerQ : 0.5
+        };
+
+        // Nếu bộ đề có đúng 15 P.I + 2 P.II + 2 P.III nhưng thang cũ bị lưu nhầm 0.25/0.25 (tổng 6.25đ+2đ=8.25đ) -> tự chuẩn hóa về thang 10đ (1/3 và 0.5)
+        const p1Num = parsePointValue(sc.p1PointExpr || sc.p1PointPerQ, 0.25);
+        const p3Num = parsePointValue(sc.p3PointPerQ, 0.25);
+        if (p1N === 15 && p2N === 2 && p3N === 2 && Math.abs(p1Num - 0.25) < 0.001 && Math.abs(p3Num - 0.25) < 0.001) {
+          sc.p1PointExpr = '1/3';
+          sc.p1PointPerQ = 1 / 3;
+          sc.p2MaxPointPerQ = 1.0;
+          sc.p3PointPerQ = 0.5;
+          if (activeSet) {
+            activeSet.scoring = sc;
+            if (typeof saveOmrExamSets === 'function') saveOmrExamSets();
+          }
+        }
+
+        p1El.value = sc.p1PointExpr || String(sc.p1PointPerQ || 0.25);
+        p2El.value = String(sc.p2MaxPointPerQ != null ? sc.p2MaxPointPerQ : 1);
+        p3El.value = String(sc.p3PointPerQ != null ? sc.p3PointPerQ : 0.5);
+        updateOmrScoringTotalPreview();
+      }
+
+      function applyOmrScoringBarChanges() {
+        const p1Expr = (document.getElementById('omr-p1-pt')?.value || '0.25').trim();
+        const p2Max = parsePointValue(document.getElementById('omr-p2-max')?.value, 1.0);
+        const p3Pt = parsePointValue(document.getElementById('omr-p3-pt')?.value, 0.5);
+        const activeSet = getActiveOmrSet();
+        if (activeSet) {
+          activeSet.scoring = Object.assign({}, activeSet.scoring || {}, {
+            p1PointExpr: p1Expr,
+            p1PointPerQ: parsePointValue(p1Expr, 0.25),
+            p2MaxPointPerQ: p2Max,
+            p3PointPerQ: p3Pt
+          });
+          if (typeof saveOmrExamSets === 'function') saveOmrExamSets();
+        }
+        updateOmrScoringTotalPreview();
+        omrScannedRecords.forEach(r => { r.pushed = false; gradeOmrRecord(r); });
+        renderOmrResultsTable();
+      }
+
+      ['omr-p1-pt', 'omr-p2-max', 'omr-p3-pt'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', applyOmrScoringBarChanges);
+      });
+      document.getElementById('omr-preset-k11-btn')?.addEventListener('click', () => {
+        document.getElementById('omr-p1-pt').value = '1/3';
+        document.getElementById('omr-p2-max').value = '1';
+        document.getElementById('omr-p3-pt').value = '0.5';
+        applyOmrScoringBarChanges();
+        showToast('Đã áp thang điểm 15-2-2 (P.I: 1/3đ = 5đ · P.II: 2đ · P.III: 0,5đ = 1đ · P.IV: 2đ = 10đ)!', 'success');
+      });
+      document.getElementById('omr-preset-k12-btn')?.addEventListener('click', () => {
+        document.getElementById('omr-p1-pt').value = '0.25';
+        document.getElementById('omr-p2-max').value = '1';
+        document.getElementById('omr-p3-pt').value = '0.25';
+        applyOmrScoringBarChanges();
+        showToast('Đã áp thang điểm chuẩn (P.I: 0,25đ/câu · P.III: 0,25đ/câu)!', 'info');
+      });
+      document.getElementById('omr-exam-set-select')?.addEventListener('change', () => {
+        setTimeout(() => {
+          syncOmrScoringBarFromActiveSet();
+          omrScannedRecords.forEach(r => { r.pushed = false; gradeOmrRecord(r); });
+          renderOmrResultsTable();
+        }, 30);
+      });
+      setTimeout(syncOmrScoringBarFromActiveSet, 400);
+
+      document.getElementById('omr-p2-mode')?.addEventListener('change', e => {
           const mode = e.target.value === 'per_item' ? 'per_item' : 'bgd';
           saveConfig({ p2Mode: mode });
           if (omrScannedRecords.length > 0) {
