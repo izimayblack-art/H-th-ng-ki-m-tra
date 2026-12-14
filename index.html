@@ -8134,18 +8134,18 @@ ${JSON.stringify(allRubric)}
 
       function getActiveOmrPart4List(examCodeHint) {
         const set = (typeof getActiveOmrSet === 'function') ? getActiveOmrSet() : null;
-        if (set && set.grade && examBanks && examBanks[set.grade] && Array.isArray(examBanks[set.grade].part4) && examBanks[set.grade].part4.length) {
-          return examBanks[set.grade].part4;
+        if (set && set.grade && examBanks && examBanks[set.grade]) {
+          return Array.isArray(examBanks[set.grade].part4) ? examBanks[set.grade].part4 : [];
         }
         if (examCodeHint) {
           const res = resolveOmrExamBank(examCodeHint);
-          if (res && res.bank && Array.isArray(res.bank.part4) && res.bank.part4.length) return res.bank.part4;
-        }
-        if (examBank && Array.isArray(examBank.part4) && examBank.part4.length) return examBank.part4;
-        for (const g of [currentGrade, '11', '12', '10']) {
-          if (examBanks && examBanks[g] && Array.isArray(examBanks[g].part4) && examBanks[g].part4.length) {
-            return examBanks[g].part4;
+          if (res && res.exact && res.bank) {
+            return Array.isArray(res.bank.part4) ? res.bank.part4 : [];
           }
+        }
+        if (examBank && Array.isArray(examBank.part4)) return examBank.part4;
+        if (typeof activeGrade !== 'undefined' && examBanks && examBanks[activeGrade] && Array.isArray(examBanks[activeGrade].part4)) {
+          return examBanks[activeGrade].part4;
         }
         return [];
       }
